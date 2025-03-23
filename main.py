@@ -73,7 +73,10 @@ for section in sections:
             else:
                 dinner.append(food_dict)
 
-## there is a comment on breakfast because it isn't offered saturdays!, this throws an indexerror
-#print(breakfast[0])
-print(lunch[5])
-print(dinner[12])
+
+def get_breakfast():
+    return breakfast
+def get_lunch():
+    return lunch
+def get_dinner():
+    return dinner
