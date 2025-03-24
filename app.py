@@ -11,4 +11,4 @@ def breakfast_concept():
     breakfast = get_breakfast()
     lunch = get_lunch()
     dinner = get_dinner()
-    return render_template('home.html', lunch=lunch, dinner=dinner)
+    return render_template('home.html', breakfast=breakfast, lunch=lunch, dinner=dinner)
