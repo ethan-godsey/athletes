@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% block body %}
+<div class="container">
+    <h1>Breakfast</h1>
+    {% for food in breakfast %}
+    <div class="container bg-light rounded col-4 border">
+        <h3><strong>{{ food.name }}</strong></h3>
+        <ul>
+            <li> {{ food.calories }}cal </li>
+            <li> {{ food.protein }} Protein </li>
+            <li> {{ food.carbohydrates }} Carbs </li>
+            <li> {{ food.fats }} Fats </li>
+        </ul>
+    </div>
+    {% endfor %}
+</div>
+<div class="container">
+    <h1>Lunch</h1>
+    {% for food in lunch %}
+    <div class="container bg-light rounded col-4 border">
+        <h3><strong>{{ food.name }}</strong></h3>
+        <ul>
+            <li> {{ food.calories }}cal </li>
+            <li> {{ food.protein }} Protein </li>
+            <li> {{ food.carbohydrates }} Carbs </li>
+            <li> {{ food.fats }} Fats </li>
+        </ul>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="container">
+    <h1>Dinner</h1>
+    {% for food in dinner %}
+    <div class="container bg-light rounded col-4 border">
+        <h3><strong>{{ food.name }}</strong></h3>
+        <ul>
+            <li> {{ food.calories }}cal </li>
+            <li> {{ food.protein }} Protein </li>
+            <li> {{ food.carbohydrates }} Carbs </li>
+            <li> {{ food.fats }} Fats </li>
+        </ul>
+
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
