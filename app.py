@@ -39,7 +39,7 @@ def get_BMR(height: int, weight: int, age: int, activity: int, gender: int) -> i
     elif activity == 5:
         return BMR * 1.9
     #Should eventually be stored into a database
-    
+
 
 @app.route('/survey', methods=['GET', 'POST'])
 def survey():
