@@ -8,10 +8,10 @@
 ### 2. As a user, I want a login so that I can keep my profile private (1 point)	Assigned: Keira
 * Keep user data behind username and password
 * Prompt users to sign in or create an account
-** If create an account is selected, ask for a username and email
-** Ask for a password
-** Ask for password confirmation
-** At Least one special character and number
+  1. If create an account is selected, ask for a username and email
+  2. Ask for a password
+  3. Ask for password confirmation
+  4. At Least one special character and number
 * Send email confirmation to make the email imputed is right
 * Once all information is confirmed, create account
 
@@ -46,7 +46,7 @@
 ### 8. As an athlete, I want the meals to fit my specific caloric and nutritional needs. (1 point)
 * User survey will be conducted to get indicators that help tailor dietary needs
 * Survey collects user’s dietary restrictions
-** Survey is based off of collected height and weight
+  1. Survey is based off of collected height and weight
 * Activity level is taken into account as well
 * User allergies can be taken into account
 
@@ -55,13 +55,13 @@
 ## Tasks to be completed in Iteration 3
 ### 9. As a Student, I want to see what events and deals are around campus so that I can adjust my diet accordingly
 * Display any events (like pb&j night) and food deals (like salad in chip bowl at dugout) for the current day
-** Have an upcoming event reminder
+  1. Have an upcoming event reminder
 * Give nutrition facts for the food served at the event or for the food deal
 * Encourages students to go to more campus events
 * Have a tab for events students can navigate to
 * Click on specified event for more details
-** Display information about the food being served
-** Provide notification button if student wants to be reminded
+  1. Display information about the food being served
+  2. Provide notification button if student wants to be reminded
 
 ### 10. As an athlete, I want to see the history of my eating habits to ensure I am staying consistent to my plan.
 * Calendar could be used that could display days where macro goals were hit/missed
