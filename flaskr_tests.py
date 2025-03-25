@@ -3,9 +3,6 @@ import app as athleats
 import unittest
 import tempfile
 
-def main():
-    assert True is True
-
 '''
 class AthleatsTestCase(unittest.TestCase):
 
