@@ -1,4 +1,18 @@
 {% extends "layout.html" %}
 {% block body %}
 
+<div class="container">
+    <h1>Create a meal</h1>
+    {% for food in meal %}
+    <div class="container bg-light rounded col-4 border">
+        <h3><strong>{{ food.name }}</strong></h3>
+        <ul>
+            <li> {{ food.calories }}cal </li>
+            <li> {{ food.protein }} Protein </li>
+            <li> {{ food.carbohydrates }} Carbs </li>
+            <li> {{ food.fats }} Fats </li>
+        </ul>
+    </div>
+</div>
+    {% endfor %}
 {% endblock %}
