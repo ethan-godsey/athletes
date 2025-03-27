@@ -52,7 +52,7 @@ def close_db(error):
     """Closes the database again at the end of the request."""
     if hasattr(g, 'sqlite_db'):
         g.sqlite_db.close()
-=======
+        
 def get_BMR(height: int, weight: int, age: int, activity: int, gender: str) -> float:
     """
     helper function to calculate basal metabolic rate using the Mifflin-St Jeor equation
@@ -167,7 +167,7 @@ def login():
         else:
             session['logged_in'] = True
             flash('You were logged in')
-            return redirect(url_for('breakfast_concept'))
+            return redirect(url_for('menu_concept'))
     return render_template('login.html', error=error)
 
 @app.route('/register-redir', methods=["GET", "POST"])
