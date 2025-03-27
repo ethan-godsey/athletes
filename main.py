@@ -6,7 +6,6 @@ from bs4 import BeautifulSoup
 import requests
 import json
 from pathlib import Path
-
 # Load Sodexo Menu HTML
 url = 'https://iwu.sodexomyway.com/en-us/locations/bertholf-commons'
 page = requests.get(url)
