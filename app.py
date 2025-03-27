@@ -4,7 +4,6 @@ from sqlite3 import dbapi2 as sqlite3
 import os
 
 app = Flask(__name__)
-
 @app.route('/')
 def breakfast_concept():
     breakfast = get_breakfast()
@@ -58,4 +57,9 @@ def survey():
 
 if __name__ == '__main__':
     app.run()
+
+@app.route('/create')
+def create_meal():
+    return(render_template('home.html'))
+
 
