@@ -2,7 +2,6 @@ from main import get_breakfast, get_lunch, get_dinner
 from flask import Flask, request, g, redirect, url_for, render_template, flash, session
 from sqlite3 import dbapi2 as sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
-from flask_session import Session
 import matplotlib.pyplot as plt
 import os
 import time
