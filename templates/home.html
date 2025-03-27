@@ -1,6 +1,10 @@
 {% extends "layout.html" %}
 {% block body %}
 <div class="container">
+    <h1>Welcome, {{ username }}!</h1>
+    <a href="/logout">logout</a>
+</div>
+<div class="container">
     <h1>Breakfast</h1>
     {% for food in breakfast %}
     <div class="container bg-light rounded col-4 border">
