@@ -1,0 +1,35 @@
+{% extends "layout.html" %}
+{% block body %}
+
+
+<h1>Create a meal</h1>
+<div class="container">
+    <div class="row">
+        <div class="col-6">
+        {% for food in meal %}
+        <div class="create container bg-light rounded border">
+            <button class="adder btn btn-sm btn-success d-inline-block">
+                +
+            </button>
+            <button class="deleter btn btn-sm btn-danger d-inline-block">
+                -
+            </button>
+            <h3 class="d-inline"><strong>{{ food.name }}</strong></h3>
+            <ul>
+                <li class="calories"> {{ food.calories }}cal </li>
+                <li class="protein"> {{ food.protein }} Protein </li>
+                <li class="carbs"> {{ food.carbohydrates }} Carbs </li>
+                <li class="fats"> {{ food.fats }} Fats </li>
+            </ul>
+        </div>
+    {% endfor %}
+        </div>
+    <div class="calculator container col-6 bg-light rounded border" style="max-height: 500px;" >
+        <h3 id="total_calories">Total calories: 0</h3>
+        <h5 id="total_protein">Total protein: 0g</h5>
+        <h5 id="total_carbohydrates">Total carbohydrates: 0g</h5>
+        <h5 id="total_fats">Total fats: 0g</h5>
+        </div>
+    </div>
+</div>
+{% endblock %}

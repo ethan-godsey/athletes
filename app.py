@@ -3,14 +3,9 @@ from flask import Flask, request, g, redirect, url_for, render_template, flash, 
 from sqlite3 import dbapi2 as sqlite3
 import matplotlib.pyplot as plt
 import os
+import time
 
 app = Flask(__name__)
-@app.route('/')
-def breakfast_concept():
-    breakfast = get_breakfast()
-    lunch = get_lunch()
-    dinner = get_dinner()
-    return render_template('home.html', lunch=lunch, dinner=dinner)
 
 def get_BMR(height: int, weight: int, age: int, activity: int, gender: str) -> float:
     """
@@ -88,12 +83,30 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
     #find some way to save image
     plt.show()
 
-
-if __name__ == '__main__':
-    app.run()
+BREAKFAST = get_breakfast()
+LUNCH = get_lunch()
+DINNER = get_dinner()
+@app.route('/')
+def menu_concept():
+    return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER)
 
 @app.route('/create')
-def create_meal():
-    return(render_template('home.html'))
+
+def display_items():
+    print("Hello World")
+    print (get_time())
+    if get_time() >= 15:
+        return render_template('create.html', meal=DINNER)
+    elif get_time() < 15 and get_time() > 9:
+        return render_template("create.html", meal=LUNCH)
+    elif get_time() <= 9:
+        return render_template('create.html', meal=BREAKFAST)
+
+def get_time():
+    cur = time.localtime()
+    cur = cur[3]
+    return cur
+
+
 
 
