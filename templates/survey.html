@@ -1,0 +1,38 @@
+{% extends "layout.html" %}
+{% block body %}
+<div class="container">
+    <h1>Calculate Your BMR</h1>
+    <form method="post">
+        <label for="height">Height (in inches):</label>
+        <input type="number" name="height" required><br>
+        <br>
+        <label for="weight">Weight (in pounds):</label>
+        <input type="number" name="weight" required><br>
+        <br>
+        <label for="age">Age:</label>
+        <input type="number" name="age" required><br>
+        <br>
+        <p>Activity Level Guide:</p>
+        <ul>
+            <li>1 - Sedentary (little to no exercise)</li>
+            <li>2 - Lightly active (light exercise/sports 1-3 days/week)</li>
+            <li>3 - Moderately active (moderate exercise/sports 3-5 days/week)</li>
+            <li>4 - Very active (hard exercise/sports 6-7 days/week)</li>
+            <li>5 - Extra active (very hard exercise/sports & physical job or 2x training)</li>
+        </ul>
+        <label for="activity">Activity Level (1-5):</label>
+        <input type="number" name="activity" min="1" max="5" required><br>
+        <br>
+        <label for="gender">Gender:</label>
+        <select name="gender" required>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+        </select><br>
+        <br>
+        <button type="submit">Calculate BMR</button>
+    </form>
+    {% if bmr %}
+        <h2>Your BMR: {{ bmr }}</h2>
+    {% endif %}
+</div>
+{% endblock %}
