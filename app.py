@@ -4,6 +4,7 @@ from sqlite3 import dbapi2 as sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_session import Session
 import os
+import time
 
 app = Flask(__name__)
 
@@ -50,15 +51,32 @@ def close_db(error):
     """Closes the database again at the end of the request."""
     if hasattr(g, 'sqlite_db'):
         g.sqlite_db.close()
-@app.route('/')
 
-def breakfast_concept():
+BREAKFAST = get_breakfast()
+LUNCH = get_lunch()
+DINNER = get_dinner()
+@app.route('/')
+def menu_concept():
     if not session.get('logged_in'):
         return redirect("/login")
-    breakfast = get_breakfast()
-    lunch = get_lunch()
-    dinner = get_dinner()
-    return render_template('home.html', breakfast=breakfast, lunch=lunch, dinner=dinner)
+    return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER)
+
+@app.route('/create')
+
+def display_items():
+    print("Hello World")
+    print (get_time())
+    if get_time() >= 15:
+        return render_template('create.html', meal=DINNER)
+    elif get_time() < 15 and get_time() > 9:
+        return render_template("create.html", meal=LUNCH)
+    elif get_time() <= 9:
+        return render_template('create.html', meal=BREAKFAST)
+
+def get_time():
+    cur = time.localtime()
+    cur = cur[3]
+    return cur
 
 @app.route('/login', methods=['POST', 'GET'])
 def login():
