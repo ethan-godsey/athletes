@@ -1,0 +1,20 @@
+.create {
+    display: grid;
+    justify-content: start;
+    width: min-content;
+}
+.adder:hover {
+    transform: scale(1.1);
+}
+
+.deleter:hover {
+    transform: scale(1.1);
+}
+
+.calculator {
+    display: grid;
+    justify-content: center;
+    width: min-content;
+    height: auto;
+    border-radius: 10px;
+}
