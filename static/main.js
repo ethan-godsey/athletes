@@ -52,5 +52,25 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     });
+
+        // function updates form values to be passed to flask application and held in the daily session
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelector('.add_meal').addEventListener('click', () => {
+            const cals = parseInt(document.querySelector('#total_calories').innerHTML);
+            const fats = parseInt(document.querySelector('#total_fats').innerHTML);
+            const carbs = parseInt(document.querySelector('#total_carbohydrates').innerHTML);
+            const protein = parseInt(document.querySelector('#total_proteins').innerHTML);
+            console.log(cals);
+            console.log(protein);
+            console.log(fats);
+            console.log(carbs);
+            // set values parsed from calculator strings to raw integers
+            document.getElementById('h_cals').value = cals;
+            document.getElementById('h_fats').value = fats;
+            document.getElementById('h_carbs').value = carbs;
+            document.getElementById('h_protein').value = protein;
+
+        });
+    });
 });
 

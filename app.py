@@ -8,13 +8,13 @@ import time
 
 app = Flask(__name__)
 
-
 app.config.update(dict(
     DATABASE=os.path.join(app.root_path, 'AthlEats.db'),
     SECRET_KEY='development key',
     USERNAME='admin',
     PASSWORD='default'
 ))
+
 
 def connect_db():
     """Connects to the specific database."""
@@ -151,6 +151,12 @@ DINNER = get_dinner()
 def menu_concept():
     if not session.get('logged_in'):
         return redirect("/login")
+
+    session['daily_cals'] = 0
+    session['daily_fats'] = 0
+    session['daily_proteins'] = 0
+    session['daily_carbs'] = 0
+
     return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER)
 
 @app.route('/create')
@@ -158,22 +164,54 @@ def menu_concept():
 def display_items():
     print("Hello World")
     print (get_time())
-    if get_time() >= 15:
-        return render_template('create.html', meal=DINNER)
-    elif get_time() < 15 and get_time() > 9:
-        return render_template("create.html", meal=LUNCH)
-    elif get_time() <= 9:
-        return render_template('create.html', meal=BREAKFAST)
+    if len(BREAKFAST) > 0:
+        if get_time() >= 15:
+            return render_template('create.html', meal=DINNER)
+        elif get_time() < 15 and get_time() > 9:
+            return render_template("create.html", meal=LUNCH)
+        elif get_time() <= 9:
+            return render_template('create.html', meal=BREAKFAST)
+    else:
+        if get_time() < 13:
+            return render_template("create.html", meal=LUNCH)
+        elif get_time() >= 13:
+            return render_template('create.html', meal=DINNER)
 
 def get_time():
     cur = time.localtime()
     cur = cur[3]
     return cur
 
-@app.route('/profile', methods=['POST', 'GET'])
-def profile():
-    return render_template('profile.html')
+@app.route('/added_meal', methods=['POST', 'GET'])
+def added_meal():
+    if not session.get('daily_cals'):
+        session['daily_cals'] = 0
+        session['daily_fats'] = 0
+        session['daily_proteins'] = 0
+        session['daily_carbs'] = 0
 
+    # get forms data (updated by java) and if no value, default at 0
+    cals = int(request.form.get('h_cals', 0))
+    carbs = int(request.form.get('h_carbs', 0))
+    fats = int(request.form.get('h_fats', 0))
+    proteins = int(request.form.get('h_proteins', 0))
+
+    print(f"cals = {cals}")
+
+    # create daily session variable to be referencable
+    session['daily_cals'] += cals
+    session['daily_fats'] += fats
+    session['daily_proteins'] += proteins
+    session['daily_carbs'] += carbs
+
+    print(session['daily_cals'])
+
+    return redirect(url_for('progress'))
+
+@app.route('/progress', methods=['POST', 'GET'])
+def progress():
+    print(session['daily_cals'])
+    return render_template("progress.html")
 @app.route('/login', methods=['POST', 'GET'])
 def login():
     error = None
