@@ -15,6 +15,7 @@
                 -
             </button>
             <h3 class="d-inline"><strong>{{ food.name }}</strong></h3>
+            <h5 class="num_selected d-grid">0</h5>
             <ul>
                 <li class="calories"> {{ food.calories }}cal </li>
                 <li class="protein"> {{ food.protein }} Protein </li>
@@ -29,6 +30,9 @@
         <h5 id="total_protein">Total protein: 0g</h5>
         <h5 id="total_carbohydrates">Total carbohydrates: 0g</h5>
         <h5 id="total_fats">Total fats: 0g</h5>
+        <form action="{{ url_for('profile') }}">
+            <button type="submit" class="btn btn-primary">Add Meal</button>
+        </form>
         </div>
     </div>
 </div>

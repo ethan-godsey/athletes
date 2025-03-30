@@ -8,6 +8,7 @@ import time
 
 app = Flask(__name__)
 
+
 app.config.update(dict(
     DATABASE=os.path.join(app.root_path, 'AthlEats.db'),
     SECRET_KEY='development key',
@@ -83,14 +84,29 @@ def get_BMR(height: int, weight: int, age: int, activity: int, gender: str) -> f
 @app.route('/survey', methods=['GET', 'POST'])
 def survey():
     bmr = None
+    db = get_db()
     if request.method == 'POST':
         try:
+            # gather inputted info
             height = int(request.form['height'])
             weight = int(request.form['weight'])
             age = int(request.form['age'])
             activity = int(request.form['activity'])
             gender = request.form['gender']
-            session['bmr'] = get_BMR(height, weight, age, activity, gender)
+
+            # call helper function to set bmr, and access user_id to be able to reference into other table
+            bmr = get_BMR(height, weight, age, activity, gender)
+            user = session['user_id']
+
+            # add bmr info into the other table and save
+            db.execute('INSERT INTO survey_info (user_id, bmr) VALUES (?, ?)', (user, bmr))
+            db.commit()
+            flash('Your BMR was saved!')
+
+            # bring user to homepage
+            return redirect(url_for('menu_concept'))
+
+        # if invalid calc, keep them on the page to insert correct format
         except ValueError:
             bmr = "Invalid input"
     return render_template('survey.html', bmr=bmr)
@@ -154,17 +170,26 @@ def get_time():
     cur = cur[3]
     return cur
 
+@app.route('/profile', methods=['POST', 'GET'])
+def profile():
+    return render_template('profile.html')
+
 @app.route('/login', methods=['POST', 'GET'])
 def login():
     error = None
     db = get_db()
+
     if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        user = db.execute('SELECT * FROM account_info WHERE username = ?', (username,)).fetchone()
         if request.form['username'] != app.config['USERNAME']:
             error = 'Invalid username'
-        elif request.form['password'] != app.config['PASSWORD']:
+        elif not check_password_hash(user['password'], password):
             error = 'Invalid password'
         else:
             session['logged_in'] = True
+            session['user_id'] = user['id']
             flash('You were logged in')
             return redirect(url_for('menu_concept'))
     return render_template('login.html', error=error)
@@ -175,10 +200,20 @@ def register_form():
 @app.route('/register', methods=["POST"])
 def register():
     db = get_db()
+
+    # store username to reference for session
+    username = request.form.get("username")
+
+    # hash the password and insert user info into account_info table
     hash_pass = generate_password_hash(request.form.get("password"))
     db.execute('INSERT INTO account_info (username, password, email) values (?, ?, ?)',
                [request.form.get("username"), hash_pass, request.form.get("email")])
-    return redirect(url_for("login"))
+    db.commit()
+    # save user_id in the session for new users
+    user = db.execute('SELECT * FROM account_info WHERE username = ?', (username,)).fetchone()
+    session['user_id'] = user['id']
+    session['logged_in'] = True
+    return redirect(url_for("survey"))
 @app.route('/logout')
 def logout():
     session.pop('logged_in', None)
