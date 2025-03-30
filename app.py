@@ -83,7 +83,11 @@ def get_BMR(height: int, weight: int, age: int, activity: int, gender: str) -> f
 
 @app.route('/survey', methods=['GET', 'POST'])
 def survey():
+    '''func: survey: takes user info after first login and stores it in database,
+    then brings user to homepage.'''
     bmr = None
+
+    # establish connection to database
     db = get_db()
     if request.method == 'POST':
         try:
@@ -144,46 +148,66 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
     #find some way to save image
     plt.show()
 
+# constant lists of meals scraped from the sodexo website
 BREAKFAST = get_breakfast()
 LUNCH = get_lunch()
 DINNER = get_dinner()
 @app.route('/')
 def menu_concept():
+    '''func: menu_concept: sets session constants and loads homepage if user is logged in'''
+
+    # check if user is logged in
     if not session.get('logged_in'):
         return redirect("/login")
 
+    # set session variables
     session['daily_cals'] = 0
     session['daily_fats'] = 0
     session['daily_proteins'] = 0
     session['daily_carbs'] = 0
 
+    # load in the menus with scraped data from sodexo
     return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER)
 
 @app.route('/create')
 
 def display_items():
-    print("Hello World")
-    print (get_time())
+    '''func: display_items: displays items on create tab based on the time of day '''
+
+    # weekend check for if there is a breakfast menu. if there is breakfast, it is a weekday
     if len(BREAKFAST) > 0:
+        # after 3pm show dinner
         if get_time() >= 15:
             return render_template('create.html', meal=DINNER)
+        # between 9am and 3pm, show lunch
         elif get_time() < 15 and get_time() > 9:
             return render_template("create.html", meal=LUNCH)
+        # before 9am, show breakfast
         elif get_time() <= 9:
             return render_template('create.html', meal=BREAKFAST)
     else:
+        # before 1pm, show brunch
         if get_time() < 13:
             return render_template("create.html", meal=LUNCH)
+        # after 1pm show weekend dinner
         elif get_time() >= 13:
             return render_template('create.html', meal=DINNER)
 
 def get_time():
+    '''func: get_time: helper method that uses time library to get local time
+    return: int of the hour of the day in 24 hour time '''
     cur = time.localtime()
+
+    # index the datetime object to get the hour and return
     cur = cur[3]
     return cur
 
 @app.route('/added_meal', methods=['POST', 'GET'])
 def added_meal():
+    '''func: added_meal: gets data from form to set daily macros and calories
+    return: a view of the daily progress tag where the days progress '''
+
+    # if there are no session values set yet, set initial values to 0
     if not session.get('daily_cals'):
         session['daily_cals'] = 0
         session['daily_fats'] = 0
@@ -198,7 +222,7 @@ def added_meal():
 
     print(f"cals = {cals}")
 
-    # create daily session variable to be referencable
+    # set daily session variables
     session['daily_cals'] += cals
     session['daily_fats'] += fats
     session['daily_proteins'] += proteins
@@ -210,21 +234,32 @@ def added_meal():
 
 @app.route('/progress', methods=['POST', 'GET'])
 def progress():
+    '''func: progress: goes to the daily progress tab where daily calorie goals are tracked'''
     print(session['daily_cals'])
     return render_template("progress.html")
 @app.route('/login', methods=['POST', 'GET'])
 def login():
+    '''func: login: checks a users password and username to log them into the website'''
     error = None
     db = get_db()
 
+    # check for user to click login with post method
     if request.method == 'POST':
         username = request.form['username']
         password = request.form['password']
+
+        # store the table row with the username to check password
         user = db.execute('SELECT * FROM account_info WHERE username = ?', (username,)).fetchone()
+
+        # if usernames don't match, return error of invalid username
         if request.form['username'] != app.config['USERNAME']:
             error = 'Invalid username'
+
+        # if unhashed password doesn't match, return error of invalid password
         elif not check_password_hash(user['password'], password):
             error = 'Invalid password'
+
+        # once correctly logged in, give session value of true, and set user_id in session too.
         else:
             session['logged_in'] = True
             session['user_id'] = user['id']
@@ -234,9 +269,11 @@ def login():
 
 @app.route('/register-redir', methods=["GET", "POST"])
 def register_form():
+    '''func: register: bring user to the register page'''
     return render_template("register.html")
 @app.route('/register', methods=["POST"])
 def register():
+    '''func: register: gets the entered user info into the table'''
     db = get_db()
 
     # store username to reference for session
@@ -254,6 +291,7 @@ def register():
     return redirect(url_for("survey"))
 @app.route('/logout')
 def logout():
+    '''func: logout: removes logged in session token and returns user to login page '''
     session.pop('logged_in', None)
     flash('You were logged out')
     return redirect(url_for('login'))
