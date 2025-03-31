@@ -230,7 +230,7 @@ def added_meal():
 
     print(session['daily_cals'])
 
-    return redirect(url_for('progress'))
+    return redirect(url_for('progress'), )
 
 @app.route('/progress', methods=['POST', 'GET'])
 def progress():

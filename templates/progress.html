@@ -4,6 +4,7 @@
 <div class="daily_progress container col-6 bg-light rounded border" style="max-height: 500px;" >
         <h3 id="total_calories">Today's calories: {{ session.get('daily_cals', 0) }}g</h3>
         <h5 id="total_protein">Today's protein: {{ session.get('daily_proteins', 0) }}g</h5>
-        <h5 id="total_carbohydrates">Today's carbohydrates: {{ session.get('daily_carbs', 0) }}g</h5>
+        <h5 id="total_carbohydrates">Today's carbohydrates: {{ session['daily_carbs']) }}g</h5>
         <h5 id="total_fats">Today's fats: {{ session.get('daily_fats'), 0 }}g</h5>
+</div>
 {% endblock %}

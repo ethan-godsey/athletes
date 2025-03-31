@@ -39,7 +39,7 @@ class AthleatsTestCase(unittest.TestCase):
             assert session['daily_cals'] == 600
             assert session['daily_fats'] == 30
             assert session['daily_carbs'] == 40
-            assert session['daily_protein'] == 42
+            assert session['daily_proteins'] == 42
 
 
 def test_works(self):
