@@ -41,7 +41,8 @@
   * Scrape data from University website and organize into structure
 * Implement a create a meal tab for users 
   * Allow users to add their own meals to a day’s plan
-### Status: Done with Data scraping, still need to link database to create tab, and also improve UI in both the home and create a meal tab.
+ * Create user tests for incoming functionality to follow TDD protocols
+### Status: Done with Data scraping, still need to link database to create tab, and also improve UI in both the home and create a meal tab. Need to implement unit tests.
 ### Hours Spent: 15 hours
 ## Key Metrics
 #### Total Hours 
@@ -56,14 +57,13 @@
 1 pending - Survey Data Collection
 
 
-
 ## Challenges
 - Dependencies were not accounted for well, but early in the iteration we caught and changed our mistake
 ## Next Steps
 - Resolve Remaining Bug: Jack to fix survey not returning BMR (estimated 1 hour).
 - Secure Login: Have Google not recognize logging in as a security breach. Keira to assess the issue.
 ## Team Feedback
-* Ethan: “”
+* Ethan: “Once we connect the pieces we've built the app will be mostly done, and more ambitious tasks can be tried. We're in a great spot”
 * Jack: “Very promising first iteration. Lots of productive work and foundation set”
 * Keira: “Lots of work completed in a rather short amount of time. Great outlook for the rest of the project with room to be ambitious. Hope to have a functional app for the specific login.”
 
