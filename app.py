@@ -1,3 +1,5 @@
+from fontTools.misc.filenames import userNameToFileName
+
 from main import get_breakfast, get_lunch, get_dinner
 from flask import Flask, request, g, redirect, url_for, render_template, flash, session
 from sqlite3 import dbapi2 as sqlite3
@@ -169,6 +171,7 @@ def menu_concept():
     # load in the menus with scraped data from sodexo
     return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER)
 
+
 @app.route('/create')
 
 def display_items():
@@ -241,30 +244,23 @@ def progress():
 def login():
     '''func: login: checks a users password and username to log them into the website'''
     error = None
-    db = get_db()
-
     # check for user to click login with post method
     if request.method == 'POST':
+        db = get_db()
         username = request.form['username']
         password = request.form['password']
 
         # store the table row with the username to check password
-        user = db.execute('SELECT * FROM account_info WHERE username = ?', (username,)).fetchone()
+        poss_user = (db.execute('SELECT username, password FROM account_info WHERE username = ?', [username]))
+        account_user = poss_user.fetchone()
 
         # if usernames don't match, return error of invalid username
-        if request.form['username'] != app.config['USERNAME']:
-            error = 'Invalid username'
-
-        # if unhashed password doesn't match, return error of invalid password
-        elif not check_password_hash(user['password'], password):
-            error = 'Invalid password'
-
-        # once correctly logged in, give session value of true, and set user_id in session too.
-        else:
-            session['logged_in'] = True
-            session['user_id'] = user['id']
+        if account_user and check_password_hash(account_user[1], request.form.get("password")):
+            session['username'] = username
             flash('You were logged in')
             return redirect(url_for('menu_concept'))
+        else:
+            error = 'Invalid username or password'
     return render_template('login.html', error=error)
 
 @app.route('/register-redir', methods=["GET", "POST"])
@@ -282,16 +278,16 @@ def register():
     # hash the password and insert user info into account_info table
     hash_pass = generate_password_hash(request.form.get("password"))
     db.execute('INSERT INTO account_info (username, password, email) values (?, ?, ?)',
-               [request.form.get("username"), hash_pass, request.form.get("email")])
+               [username, hash_pass, request.form.get("email")])
     db.commit()
     # save user_id in the session for new users
     user = db.execute('SELECT * FROM account_info WHERE username = ?', (username,)).fetchone()
     session['user_id'] = user['id']
     session['logged_in'] = True
     return redirect(url_for("survey"))
+
 @app.route('/logout')
 def logout():
-    '''func: logout: removes logged in session token and returns user to login page '''
-    session.pop('logged_in', None)
+    session.pop('username', None)
     flash('You were logged out')
     return redirect(url_for('login'))
