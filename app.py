@@ -157,26 +157,35 @@ def get_time():
 
 @app.route('/login', methods=['POST', 'GET'])
 def login():
+    # error message to display if login is invalid
     error = None
     if request.method == 'POST':
+        # initialize database and retrieve username and password info
         db = get_db()
         username = request.form.get("username")
         poss_user = db.execute('SELECT username, password FROM account_info WHERE username=?',
                                [username])
         account_info = poss_user.fetchone()
+        # check the info exists (username exists) and that hashed password equals given pass
         if account_info and check_password_hash(account_info[1], request.form.get("password")):
+            # if login is right, add username to the session and redirect to home
+            # create session via the username
             session['username'] = username
             flash('You were logged in')
             return redirect(url_for('menu_concept'))
+        # account info doesn't exist or password is incorrect
         else:
             error = 'Invalid username or password'
     return render_template('login.html', error=error)
 
 @app.route('/register-redir', methods=["GET", "POST"])
+# redirect to a new page where a user can register
 def register_form():
     return render_template("register.html")
 @app.route('/register', methods=["POST"])
+# registers a user if their information is unique
 def register():
+    # initialize db and get any account with the given username or email
     db = get_db()
     username = request.form.get("username")
     email = request.form.get("email")
@@ -184,19 +193,24 @@ def register():
                             [username, email])
     possible_user = input_info.fetchall()
 
+    # if db information on given user/email exists, find which specific one is taken
     if possible_user:
+        # if multiple rows given, different accounts have username and email given, so immediately give error
         if len(possible_user) > 1:
-            return redirect(url_for('register_form', error="Username and email already taken"))
+            return render_template("register.html", error="Username and email already taken")
         else:
+            # create an error_message that will add username or email, depending on which one is taken.
             error_message = ""
+            # loop through each column and check if the value is either username or email or both
             for column in possible_user[0]:
                 if column == username:
                     error_message += "username "
                 elif column == email:
                     error_message += "email "
             error_message += "already taken."
-        return redirect(url_for('register_form', error=error_message))
+        return render_template("register.html", error=error_message)
     else:
+        # if retrieved db data is none, account doesn't exist and can be added/ register
         hash_pass = generate_password_hash(request.form.get("password"))
         db.execute('INSERT INTO account_info (username, password, email) VALUES (?, ?, ?)',
                [request.form.get("username"), hash_pass, request.form.get("email")])
@@ -204,6 +218,7 @@ def register():
         return redirect(url_for("login"))
 @app.route('/logout')
 def logout():
+    # pop the username session
     session.pop('username', None)
     flash('You were logged out')
     return redirect(url_for('login'))
