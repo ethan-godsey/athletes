@@ -133,9 +133,10 @@ LUNCH = get_lunch()
 DINNER = get_dinner()
 @app.route('/')
 def menu_concept():
-    if not session.get('logged_in'):
+    if 'username' not in session:
         return redirect("/login")
-    return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER)
+    username = session['username']
+    return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER, username=username)
 
 @app.route('/create')
 
@@ -157,16 +158,18 @@ def get_time():
 @app.route('/login', methods=['POST', 'GET'])
 def login():
     error = None
-    db = get_db()
     if request.method == 'POST':
-        if request.form['username'] != app.config['USERNAME']:
-            error = 'Invalid username'
-        elif request.form['password'] != app.config['PASSWORD']:
-            error = 'Invalid password'
-        else:
-            session['logged_in'] = True
+        db = get_db()
+        username = request.form.get("username")
+        poss_user = db.execute('SELECT username, password FROM account_info WHERE username=?',
+                               [username])
+        account_info = poss_user.fetchone()
+        if account_info and check_password_hash(account_info[1], request.form.get("password")):
+            session['username'] = username
             flash('You were logged in')
             return redirect(url_for('menu_concept'))
+        else:
+            error = 'Invalid username or password'
     return render_template('login.html', error=error)
 
 @app.route('/register-redir', methods=["GET", "POST"])
@@ -175,12 +178,32 @@ def register_form():
 @app.route('/register', methods=["POST"])
 def register():
     db = get_db()
-    hash_pass = generate_password_hash(request.form.get("password"))
-    db.execute('INSERT INTO account_info (username, password, email) values (?, ?, ?)',
+    username = request.form.get("username")
+    email = request.form.get("email")
+    input_info = db.execute('SELECT username, email FROM account_info WHERE username=? OR email=?',
+                            [username, email])
+    possible_user = input_info.fetchall()
+
+    if possible_user:
+        if len(possible_user) > 1:
+            return redirect(url_for('register_form', error="Username and email already taken"))
+        else:
+            error_message = ""
+            for column in possible_user[0]:
+                if column == username:
+                    error_message += "username "
+                elif column == email:
+                    error_message += "email "
+            error_message += "already taken."
+        return redirect(url_for('register_form', error=error_message))
+    else:
+        hash_pass = generate_password_hash(request.form.get("password"))
+        db.execute('INSERT INTO account_info (username, password, email) VALUES (?, ?, ?)',
                [request.form.get("username"), hash_pass, request.form.get("email")])
-    return redirect(url_for("login"))
+        db.commit()
+        return redirect(url_for("login"))
 @app.route('/logout')
 def logout():
-    session.pop('logged_in', None)
+    session.pop('username', None)
     flash('You were logged out')
     return redirect(url_for('login'))
