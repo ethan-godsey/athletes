@@ -9,5 +9,7 @@ create table account_info (
 drop table if exists survey_info;
 create table survey_info (
     id integer primary key autoincrement,
-    bmr integer not null
+    user_id integer,
+    bmr integer not null,
+    foreign key (user_id) references account_info(id)
 );

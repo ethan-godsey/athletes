@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+{% block body %}
+
+<div class="daily_progress container col-6 bg-light rounded border" style="max-height: 500px;" >
+        <h3 id="total_calories">Today's calories: {{ session['daily_cals'] }}</h3>
+        <h5 id="total_protein">Today's protein: {{ session['daily_protein'] }}g</h5>
+        <h5 id="total_carbohydrates">Today's carbohydrates: {{ session['daily_carbs'] }}g</h5>
+        <h5 id="total_fats">Today's fats: {{ session['daily_fats'] }}g</h5>
+</div>
+{% endblock %}
