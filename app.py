@@ -243,23 +243,24 @@ def progress():
     return render_template("progress.html")
 @app.route('/login', methods=['POST', 'GET'])
 def login():
-    '''func: login: checks a users password and username to log them into the website'''
+    # error message to display if login is invalid
     error = None
     # check for user to click login with post method
     if request.method == 'POST':
+        # initialize database and retrieve username and password info
         db = get_db()
-        username = request.form['username']
-        password = request.form['password']
-
-        # store the table row with the username to check password
-        poss_user = (db.execute('SELECT username, password FROM account_info WHERE username = ?', [username]))
-        account_user = poss_user.fetchone()
-
-        # if usernames don't match, return error of invalid username
-        if account_user and check_password_hash(account_user[1], request.form.get("password")):
+        username = request.form.get("username")
+        poss_user = db.execute('SELECT username, password FROM account_info WHERE username=?',
+                               [username])
+        account_info = poss_user.fetchone()
+        # check the info exists (username exists) and that hashed password equals given pass
+        if account_info and check_password_hash(account_info[1], request.form.get("password")):
+            # if login is right, add username to the session and redirect to home
+            # create session via the username
             session['username'] = username
             flash('You were logged in')
             return redirect(url_for('menu_concept'))
+        # account info doesn't exist or password is incorrect
         else:
             error = 'Invalid username or password'
     return render_template('login.html', error=error)
@@ -268,27 +269,45 @@ def login():
 def register_form():
     '''func: register: bring user to the register page'''
     return render_template("register.html")
+  
 @app.route('/register', methods=["POST"])
+# registers a user if their information is unique
 def register():
-    '''func: register: gets the entered user info into the table'''
+    # initialize db and get any account with the given username or email
     db = get_db()
-
-    # store username to reference for session
     username = request.form.get("username")
+    email = request.form.get("email")
+    input_info = db.execute('SELECT username, email FROM account_info WHERE username=? OR email=?',
+                            [username, email])
+    possible_user = input_info.fetchall()
 
-    # hash the password and insert user info into account_info table
-    hash_pass = generate_password_hash(request.form.get("password"))
-    db.execute('INSERT INTO account_info (username, password, email) values (?, ?, ?)',
-               [username, hash_pass, request.form.get("email")])
-    db.commit()
-    # save user_id in the session for new users
-    user = db.execute('SELECT * FROM account_info WHERE username = ?', (username,)).fetchone()
-    session['user_id'] = user['id']
-    session['logged_in'] = True
-    return redirect(url_for("survey"))
+    # if db information on given user/email exists, find which specific one is taken
+    if possible_user:
+        # if multiple rows given, different accounts have username and email given, so immediately give error
+        if len(possible_user) > 1:
+            return render_template("register.html", error="Username and email already taken")
+        else:
+            # create an error_message that will add username or email, depending on which one is taken.
+            error_message = ""
+            # loop through each column and check if the value is either username or email or both
+            for column in possible_user[0]:
+                if column == username:
+                    error_message += "username "
+                elif column == email:
+                    error_message += "email "
+            error_message += "already taken."
+        return render_template("register.html", error=error_message)
+    else:
+        # if retrieved db data is none, account doesn't exist and can be added/ register
+        hash_pass = generate_password_hash(request.form.get("password"))
+        db.execute('INSERT INTO account_info (username, password, email) VALUES (?, ?, ?)',
+               [request.form.get("username"), hash_pass, request.form.get("email")])
+        db.commit()
+        return redirect(url_for("login"))
 
 @app.route('/logout')
 def logout():
+    # pop the username session
     session.pop('username', None)
     flash('You were logged out')
     return redirect(url_for('login'))
