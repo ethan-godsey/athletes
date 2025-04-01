@@ -165,7 +165,7 @@ def menu_concept():
     # set session variables
     session['daily_cals'] = 0
     session['daily_fats'] = 0
-    session['daily_proteins'] = 0
+    session['daily_protein'] = 0
     session['daily_carbs'] = 0
 
     # load in the menus with scraped data from sodexo
@@ -214,26 +214,27 @@ def added_meal():
     if not session.get('daily_cals'):
         session['daily_cals'] = 0
         session['daily_fats'] = 0
-        session['daily_proteins'] = 0
+        session['daily_protein'] = 0
         session['daily_carbs'] = 0
 
     # get forms data (updated by java) and if no value, default at 0
-    cals = int(request.form.get('h_cals', 0))
-    carbs = int(request.form.get('h_carbs', 0))
-    fats = int(request.form.get('h_fats', 0))
-    proteins = int(request.form.get('h_proteins', 0))
+    cals = int(request.form['h_cals'])
+    carbs = int(request.form['h_carbs'])
+    fats = int(request.form['h_fats'])
+    protein = int(request.form['h_protein'])
+    print(f"Protein {protein}, Calories {cals}, Carbs {carbs}, Fats {fats}")
 
     print(f"cals = {cals}")
 
     # set daily session variables
     session['daily_cals'] += cals
     session['daily_fats'] += fats
-    session['daily_proteins'] += proteins
+    session['daily_protein'] += protein
     session['daily_carbs'] += carbs
 
     print(session['daily_cals'])
 
-    return redirect(url_for('progress'), )
+    return redirect(url_for('progress') )
 
 @app.route('/progress', methods=['POST', 'GET'])
 def progress():

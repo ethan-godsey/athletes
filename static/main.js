@@ -7,9 +7,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function displayMeal() {
         document.getElementById('total_calories').innerHTML = `Total Calories: ${total_calories}`;
-        document.getElementById('total_protein').innerHTML = `Total Protein: ${total_protein}g`;
-        document.getElementById('total_carbohydrates').innerHTML = `Total Carbs: ${total_carbs}g`;
-        document.getElementById('total_fats').innerHTML = `Total Fats ${total_fats}g`;
+        document.getElementById('total_protein').innerHTML = `Total grams Protein: ${total_protein}`;
+        document.getElementById('total_carbohydrates').innerHTML = `Total grams Carbs: ${total_carbs}`;
+        document.getElementById('total_fats').innerHTML = `Total grams Fats: ${total_fats}`;
     }
 
     document.querySelectorAll('.create').forEach(foodItem => {
@@ -54,12 +54,13 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
         // function updates form values to be passed to flask application and held in the daily session
-    document.addEventListener('DOMContentLoaded', () => {
-        document.querySelector('.add_meal').addEventListener('click', () => {
-            const cals = parseInt(document.querySelector('#total_calories').innerHTML);
-            const fats = parseInt(document.querySelector('#total_fats').innerHTML);
-            const carbs = parseInt(document.querySelector('#total_carbohydrates').innerHTML);
-            const protein = parseInt(document.querySelector('#total_proteins').innerHTML);
+        console.log("JavaScript file loaded");
+        document.getElementById('super_recognizable_form').addEventListener('click', () => {
+            console.log("Function initiated");
+            const cals = parseInt(document.getElementById('total_calories').innerHTML.split(':')[1]);
+            const fats = parseInt(document.getElementById('total_fats').innerHTML.split(':')[1]);
+            const carbs = parseInt(document.getElementById('total_carbohydrates').innerHTML.split(':')[1]);
+            const protein = parseInt(document.getElementById('total_protein').innerHTML.split(':')[1]);
             console.log(cals);
             console.log(protein);
             console.log(fats);
@@ -69,8 +70,6 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('h_fats').value = fats;
             document.getElementById('h_carbs').value = carbs;
             document.getElementById('h_protein').value = protein;
-
         });
-    });
 });
 
