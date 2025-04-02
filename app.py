@@ -159,7 +159,7 @@ def menu_concept():
     '''func: menu_concept: sets session constants and loads homepage if user is logged in'''
 
     # check if user is logged in
-    if not session.get('logged_in'):
+    if not session.get('username'):
         return redirect("/login")
 
     # set session variables
@@ -169,7 +169,7 @@ def menu_concept():
     session['daily_carbs'] = 0
 
     # load in the menus with scraped data from sodexo
-    return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER)
+    return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER, username=session.get('username'))
 
 
 @app.route('/create')
