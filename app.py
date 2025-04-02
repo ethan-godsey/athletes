@@ -159,7 +159,7 @@ def menu_concept():
     '''func: menu_concept: sets session constants and loads homepage if user is logged in'''
 
     # check if user is logged in
-    if not session.get('username'):
+    if session.get('username') is None:
         return redirect("/login")
 
     # set session variables
