@@ -159,7 +159,7 @@ def menu_concept():
     '''func: menu_concept: sets session constants and loads homepage if user is logged in'''
 
     # check if user is logged in
-    if not session.get('username'):
+    if not session.get('logged_in'):
         return redirect("/login")
 
     # set session variables
@@ -258,6 +258,7 @@ def login():
             # if login is right, add username to the session and redirect to home
             # create session via the username
             session['username'] = username
+            session['logged_in'] = True
             flash('You were logged in')
             return redirect(url_for('menu_concept'))
         # account info doesn't exist or password is incorrect
@@ -303,7 +304,8 @@ def register():
         db.execute('INSERT INTO account_info (username, password, email) VALUES (?, ?, ?)',
                [request.form.get("username"), hash_pass, request.form.get("email")])
         db.commit()
-        return redirect(url_for("login"))
+        session['logged_in'] = True
+        return redirect(url_for("survey"))
 
 @app.route('/logout')
 def logout():
