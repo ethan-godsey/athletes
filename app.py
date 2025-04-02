@@ -102,10 +102,10 @@ def survey():
 
             # call helper function to set bmr, and access user_id to be able to reference into other table
             bmr = get_BMR(height, weight, age, activity, gender)
-            username = session['username']
+            user = session['user_id']
 
             # add bmr info into the other table and save
-            db.execute('INSERT INTO survey_info (username, bmr) VALUES (?, ?)', (username, bmr))
+            db.execute('INSERT INTO survey_info (user_id, bmr) VALUES (?, ?)', (user, bmr))
             db.commit()
             flash('Your BMR was saved!')
 
@@ -159,8 +159,7 @@ def menu_concept():
     '''func: menu_concept: sets session constants and loads homepage if user is logged in'''
 
     # check if user is logged in
-    if session['logged_in'] != True:
-        print(f"{session['logged_in']} is the result")
+    if not session.get('logged_in'):
         return redirect("/login")
 
     # set session variables
@@ -260,7 +259,6 @@ def login():
             # create session via the username
             session['username'] = username
             flash('You were logged in')
-            session['logged_in'] = True
             return redirect(url_for('menu_concept'))
         # account info doesn't exist or password is incorrect
         else:
@@ -305,12 +303,11 @@ def register():
         db.execute('INSERT INTO account_info (username, password, email) VALUES (?, ?, ?)',
                [request.form.get("username"), hash_pass, request.form.get("email")])
         db.commit()
-        return redirect(url_for("survey"))
+        return redirect(url_for("login"))
 
 @app.route('/logout')
 def logout():
     # pop the username session
     session.pop('username', None)
-    session.pop('logged_in', None)
     flash('You were logged out')
     return redirect(url_for('login'))

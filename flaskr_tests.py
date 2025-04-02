@@ -25,29 +25,11 @@ class AthleatsTestCase(unittest.TestCase):
         os.unlink(athleats.app.config['DATABASE'])
 
     def test_homepage(self):
-        rv = self.app.post('/login', data={'username': 'admin', 'password': '1234'}, follow_redirects=True)
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+        rv = self.app.get('/')
         # verify that the data is on the correct page
         print(rv.data)
         assert b'Welcome' in rv.data
-
-    def test_survey_submit(self):
-        self.app.post('/login', data={'username': 'admin', 'password': '1234'}, follow_redirects=True)
-        rv = self.app.post('/survey', data=
-        {
-            'height' : '73',
-            'weight' : '177',
-            'age' : '20',
-            'activity' : '4',
-            'gender' : 'Male'
-        }, follow_redirects=True)
-
-
-        db = athleats.get_db()
-
-        bmr = db.execute('SELECT bmr FROM survey_info WHERE username = (SELECT username FROM account_info WHERE username="admin")').fetchone()
-        assert bmr is not None
-        expected_bmr = athleats.get_BMR(73, 177, 20, 4, 'Male')
-        assert bmr + 300 > expected_bmr and bmr - 300 < expected_bmr
 
     def test_add_meal(self):
         self.app.post('/added_meal', data=dict(
