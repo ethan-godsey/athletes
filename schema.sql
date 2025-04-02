@@ -9,11 +9,7 @@ create table account_info (
 drop table if exists survey_info;
 create table survey_info (
     id integer primary key autoincrement,
-    bmr integer not null
-);
-
-drop table if exists favorite_foods;
-create table favorite_foods (
-    id integer primary key autoincrement,
-    food text not null unique
+    user_id integer,
+    bmr integer not null,
+    foreign key (user_id) references account_info(id)
 );

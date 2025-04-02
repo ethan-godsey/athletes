@@ -7,15 +7,17 @@
 <div class="container">
     <h1>Breakfast</h1>
     {% for food in breakfast %}
-    <div class="container bg-light rounded col-4 border">
-        <h3><strong>{{ food.name }}</strong></h3>
-        <ul>
-            <li> {{ food.calories }}cal </li>
-            <li> {{ food.protein }} Protein </li>
-            <li> {{ food.carbohydrates }} Carbs </li>
-            <li> {{ food.fats }} Fats </li>
-        </ul>
-    </div>
+        {% if food.calories is not none %}
+        <div class="container bg-light rounded col-4 border">
+            <h3><strong>{{ food.name }}</strong></h3>
+            <ul>
+                <li> {{ food.calories }}cal </li>
+                <li> {{ food.protein }} Protein </li>
+                <li> {{ food.carbohydrates }} Carbs </li>
+                <li> {{ food.fats }} Fats </li>
+            </ul>
+        </div>
+        {% endif %}
     {% endfor %}
 </div>
 <div class="container">

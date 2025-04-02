@@ -1,3 +1,5 @@
+from fontTools.misc.filenames import userNameToFileName
+
 from main import get_breakfast, get_lunch, get_dinner
 from flask import Flask, request, g, redirect, url_for, render_template, flash, session
 from sqlite3 import dbapi2 as sqlite3
@@ -14,6 +16,7 @@ app.config.update(dict(
     USERNAME='admin',
     PASSWORD='default'
 ))
+
 
 def connect_db():
     """Connects to the specific database."""
@@ -82,16 +85,34 @@ def get_BMR(height: int, weight: int, age: int, activity: int, gender: str) -> f
 
 @app.route('/survey', methods=['GET', 'POST'])
 def survey():
+    '''func: survey: takes user info after first login and stores it in database,
+    then brings user to homepage.'''
     bmr = None
+
+    # establish connection to database
+    db = get_db()
     if request.method == 'POST':
         try:
+            # gather inputted info
             height = int(request.form['height'])
             weight = int(request.form['weight'])
             age = int(request.form['age'])
             activity = int(request.form['activity'])
             gender = request.form['gender']
-            #session['bmr'] = get_BMR(height, weight, age, activity, gender)
-            print(bmr)
+
+            # call helper function to set bmr, and access user_id to be able to reference into other table
+            bmr = get_BMR(height, weight, age, activity, gender)
+            user = session['user_id']
+
+            # add bmr info into the other table and save
+            db.execute('INSERT INTO survey_info (user_id, bmr) VALUES (?, ?)', (user, bmr))
+            db.commit()
+            flash('Your BMR was saved!')
+
+            # bring user to homepage
+            return redirect(url_for('menu_concept'))
+
+        # if invalid calc, keep them on the page to insert correct format
         except ValueError:
             bmr = "Invalid input"
     return render_template('survey.html', bmr=bmr)
@@ -133,55 +154,130 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
     plt.savefig(graph_path)
     plt.close()
 
+# constant lists of meals scraped from the sodexo website
 BREAKFAST = get_breakfast()
 LUNCH = get_lunch()
 DINNER = get_dinner()
 @app.route('/')
 def menu_concept():
-    if 'username' not in session:
+    '''func: menu_concept: sets session constants and loads homepage if user is logged in'''
+
+    # check if user is logged in
+    if not session.get('username'):
         return redirect("/login")
-    username = session['username']
-    return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER, username=username)
+
+    # set session variables
+    session['daily_cals'] = 0
+    session['daily_fats'] = 0
+    session['daily_protein'] = 0
+    session['daily_carbs'] = 0
+
+    # load in the menus with scraped data from sodexo
+    return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER, username=session.get('username'))
+
 
 @app.route('/create')
 
 def display_items():
-    print("Hello World")
-    print (get_time())
-    if get_time() >= 15:
-        return render_template('create.html', meal=DINNER)
-    elif get_time() < 15 and get_time() > 9:
-        return render_template("create.html", meal=LUNCH)
-    elif get_time() <= 9:
-        return render_template('create.html', meal=BREAKFAST)
+    '''func: display_items: displays items on create tab based on the time of day '''
+
+    # weekend check for if there is a breakfast menu. if there is breakfast, it is a weekday
+    if len(BREAKFAST) > 0:
+        # after 3pm show dinner
+        if get_time() >= 15:
+            return render_template('create.html', meal=DINNER)
+        # between 9am and 3pm, show lunch
+        elif get_time() < 15 and get_time() > 9:
+            return render_template("create.html", meal=LUNCH)
+        # before 9am, show breakfast
+        elif get_time() <= 9:
+            return render_template('create.html', meal=BREAKFAST)
+    else:
+        # before 1pm, show brunch
+        if get_time() < 13:
+            return render_template("create.html", meal=LUNCH)
+        # after 1pm show weekend dinner
+        elif get_time() >= 13:
+            return render_template('create.html', meal=DINNER)
 
 def get_time():
+    '''func: get_time: helper method that uses time library to get local time
+    return: int of the hour of the day in 24 hour time '''
     cur = time.localtime()
+
+    # index the datetime object to get the hour and return
     cur = cur[3]
     return cur
 
+@app.route('/added_meal', methods=['POST', 'GET'])
+def added_meal():
+    '''func: added_meal: gets data from form to set daily macros and calories
+    return: a view of the daily progress tag where the days progress '''
+
+    # if there are no session values set yet, set initial values to 0
+    if not session.get('daily_cals'):
+        session['daily_cals'] = 0
+        session['daily_fats'] = 0
+        session['daily_protein'] = 0
+        session['daily_carbs'] = 0
+
+    # get forms data (updated by java) and if no value, default at 0
+    cals = int(request.form['h_cals'])
+    carbs = int(request.form['h_carbs'])
+    fats = int(request.form['h_fats'])
+    protein = int(request.form['h_protein'])
+    print(f"Protein {protein}, Calories {cals}, Carbs {carbs}, Fats {fats}")
+
+    print(f"cals = {cals}")
+
+    # set daily session variables
+    session['daily_cals'] += cals
+    session['daily_fats'] += fats
+    session['daily_protein'] += protein
+    session['daily_carbs'] += carbs
+
+    print(session['daily_cals'])
+
+    return redirect(url_for('progress') )
+
+@app.route('/progress', methods=['POST', 'GET'])
+def progress():
+    '''func: progress: goes to the daily progress tab where daily calorie goals are tracked'''
+    print(session['daily_cals'])
+    return render_template("progress.html")
 @app.route('/login', methods=['POST', 'GET'])
 def login():
+    # error message to display if login is invalid
     error = None
+    # check for user to click login with post method
     if request.method == 'POST':
+        # initialize database and retrieve username and password info
         db = get_db()
         username = request.form.get("username")
         poss_user = db.execute('SELECT username, password FROM account_info WHERE username=?',
                                [username])
         account_info = poss_user.fetchone()
+        # check the info exists (username exists) and that hashed password equals given pass
         if account_info and check_password_hash(account_info[1], request.form.get("password")):
+            # if login is right, add username to the session and redirect to home
+            # create session via the username
             session['username'] = username
             flash('You were logged in')
             return redirect(url_for('menu_concept'))
+        # account info doesn't exist or password is incorrect
         else:
             error = 'Invalid username or password'
     return render_template('login.html', error=error)
 
 @app.route('/register-redir', methods=["GET", "POST"])
 def register_form():
+    '''func: register: bring user to the register page'''
     return render_template("register.html")
+  
 @app.route('/register', methods=["POST"])
+# registers a user if their information is unique
 def register():
+    # initialize db and get any account with the given username or email
     db = get_db()
     username = request.form.get("username")
     email = request.form.get("email")
@@ -189,26 +285,33 @@ def register():
                             [username, email])
     possible_user = input_info.fetchall()
 
+    # if db information on given user/email exists, find which specific one is taken
     if possible_user:
+        # if multiple rows given, different accounts have username and email given, so immediately give error
         if len(possible_user) > 1:
-            return redirect(url_for('register_form', error="Username and email already taken"))
+            return render_template("register.html", error="Username and email already taken")
         else:
+            # create an error_message that will add username or email, depending on which one is taken.
             error_message = ""
+            # loop through each column and check if the value is either username or email or both
             for column in possible_user[0]:
                 if column == username:
                     error_message += "username "
                 elif column == email:
                     error_message += "email "
             error_message += "already taken."
-        return redirect(url_for('register_form', error=error_message))
+        return render_template("register.html", error=error_message)
     else:
+        # if retrieved db data is none, account doesn't exist and can be added/ register
         hash_pass = generate_password_hash(request.form.get("password"))
         db.execute('INSERT INTO account_info (username, password, email) VALUES (?, ?, ?)',
                [request.form.get("username"), hash_pass, request.form.get("email")])
         db.commit()
         return redirect(url_for("login"))
+
 @app.route('/logout')
 def logout():
+    # pop the username session
     session.pop('username', None)
     flash('You were logged out')
     return redirect(url_for('login'))
