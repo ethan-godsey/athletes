@@ -102,7 +102,7 @@ def survey():
 
             # call helper function to set bmr, and access user_id to be able to reference into other table
             bmr = get_BMR(height, weight, age, activity, gender)
-            user = session['user_id']
+            user = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],))
 
             # add bmr info into the other table and save
             db.execute('INSERT INTO survey_info (user_id, bmr) VALUES (?, ?)', (user, bmr))
