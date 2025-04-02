@@ -4,6 +4,8 @@ from main import get_breakfast, get_lunch, get_dinner
 from flask import Flask, request, g, redirect, url_for, render_template, flash, session
 from sqlite3 import dbapi2 as sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import os
 import time
@@ -102,8 +104,8 @@ def survey():
 
             # call helper function to set bmr, and access user_id to be able to reference into other table
             bmr = get_BMR(height, weight, age, activity, gender)
-            user = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],))
-
+            row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+            user = row['id']
             # add bmr info into the other table and save
             db.execute('INSERT INTO survey_info (user_id, bmr) VALUES (?, ?)', (user, bmr))
             db.commit()
@@ -128,7 +130,11 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
     :param protein: The amount(g) of protein that a user has consumed today
     :return:
     """
-    user_bmr = session.get('bmr', 2000)  # Default BMR if not set
+    db = get_db()
+    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['id']
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)  ).fetchone()# Default BMR if not set
+    user_bmr = bmr_row['bmr']
     remaining_carbs = (user_bmr * 0.5 / 4) - carbs
     remaining_fat = (user_bmr * 0.2 / 9) - fat
     remaining_protein = (user_bmr * 0.3 / 4) - protein
@@ -240,11 +246,7 @@ def added_meal():
 
     return redirect(url_for('progress') )
 
-@app.route('/progress', methods=['POST', 'GET'])
-def progress():
-    '''func: progress: goes to the daily progress tab where daily calorie goals are tracked'''
-    print(session['daily_cals'])
-    return render_template("progress.html")
+
 @app.route('/login', methods=['POST', 'GET'])
 def login():
     # error message to display if login is invalid
@@ -308,6 +310,7 @@ def register():
         db.execute('INSERT INTO account_info (username, password, email) VALUES (?, ?, ?)',
                [request.form.get("username"), hash_pass, request.form.get("email")])
         db.commit()
+        session['username'] = username
         session['logged_in'] = True
         return redirect(url_for("survey"))
 
