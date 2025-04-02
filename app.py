@@ -117,9 +117,10 @@ def survey():
             bmr = "Invalid input"
     return render_template('survey.html', bmr=bmr)
 
+
 def generate_graph(calories: int, fat: int, carbs: int, protein: int):
     """
-    This function will take a user's caloric intake information and create a graph
+    Generates and saves a donut chart representing the user's macronutrient intake.
 
     :param calories: The amount of calories the user has consumed today
     :param fat: The amount(g) of fat that a user has consumed today
@@ -127,10 +128,16 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
     :param protein: The amount(g) of protein that a user has consumed today
     :return:
     """
-    user_bmr = session['bmr']
-    remaining_carbs = 0
-    remaining_fat = 0
-    remaining_protein = 0
+    user_bmr = session.get('bmr', 2000)  # Default BMR if not set
+    remaining_carbs = (user_bmr * 0.5 / 4) - carbs
+    remaining_fat = (user_bmr * 0.2 / 9) - fat
+    remaining_protein = (user_bmr * 0.3 / 4) - protein
+
+    # Ensure remaining values are non-negative
+    remaining_carbs = max(0, remaining_carbs)
+    remaining_fat = max(0, remaining_fat)
+    remaining_protein = max(0, remaining_protein)
+
     # Data for the donut chart
     sizes = [carbs, remaining_carbs, fat, remaining_fat, protein, remaining_protein]
     labels = ['Carbs', 'Carbs Remaining', 'Fat', 'Fat Remaining', 'Protein', 'Protein Remaining']
@@ -138,17 +145,14 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
 
     # Create a figure and axis
     fig, ax = plt.subplots()
-
-    # Create the donut chart
     ax.pie(sizes, labels=labels, colors=colors, wedgeprops=dict(width=0.45))
-
-    # Add a title
     ax.set_title('Macronutrient Intake')
-
-    # Equal aspect ratio ensures that pie is drawn as a circle
     ax.axis('equal')
-    #find some way to save image
-    plt.show()
+
+    # Save the image
+    graph_path = os.path.join('static', 'progress_chart.png')
+    plt.savefig(graph_path)
+    plt.close()
 
 # constant lists of meals scraped from the sodexo website
 BREAKFAST = get_breakfast()
@@ -313,3 +317,14 @@ def logout():
     session.pop('username', None)
     flash('You were logged out')
     return redirect(url_for('login'))
+
+@app.route('/progress', methods=['GET'])
+def progress():
+    """Display daily progress along with a macronutrient intake graph."""
+    generate_graph(
+        session.get('daily_cals'),
+        session.get('daily_fats'),
+        session.get('daily_carbs'),
+        session.get('daily_protein'),
+    )
+    return render_template("progress.html", graph_url="/static/progress_chart.png")
