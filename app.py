@@ -145,7 +145,7 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
 
     # Create a figure and axis
     fig, ax = plt.subplots()
-    ax.pie(sizes, labels=labels, colors=colors, wedgeprops=dict(width=0.45))
+    ax.pie(sizes, labels=labels, colors=colors, wedgeprops={'linewidth': .5, 'edgecolor': 'black'})
     ax.set_title('Macronutrient Intake')
     ax.axis('equal')
 
@@ -240,11 +240,6 @@ def added_meal():
 
     return redirect(url_for('progress') )
 
-@app.route('/progress', methods=['POST', 'GET'])
-def progress():
-    '''func: progress: goes to the daily progress tab where daily calorie goals are tracked'''
-    print(session['daily_cals'])
-    return render_template("progress.html")
 @app.route('/login', methods=['POST', 'GET'])
 def login():
     # error message to display if login is invalid
