@@ -171,7 +171,7 @@ def meal_maker():
     '''func: meal_maker: sets session constants and loads homepage if user is logged in'''
 
     # check if user is logged in
-    if not session.get('logged_in'):
+    if session.get('username') is None:
         return redirect("/login")
 
     # set session variables
@@ -188,7 +188,6 @@ def meal_maker():
     # load in the menus with scraped data from sodexo
     return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER, username=session.get('username'))
 
-'''
 def maker_helper(foods: [dict]):
     premade_meals = []
     db = get_db()
@@ -201,12 +200,21 @@ def maker_helper(foods: [dict]):
     needed_carbs = int(((user_bmr * 0.5)/4)/3)
     needed_fats = int(((user_bmr * 0.2) / 9)/3)
     while len(premade_meals) < 10:
+        meal = []
         total_cals = 0
         total_protein = 0
         total_carbs = 0
         total_fats = 0
-        for food in foods:
-    '''
+        for food in foods.random.shuffle():
+            if (total_cals + food['calories'] < needed_cals * 1.1) and \
+                (total_protein + food['protein'] < needed_protein * 1.1) and \
+                    (total_carbs + food['carbs'] < needed_carbs * 1.1) and \
+                    (total_fats + food['fats'] < needed_fats * 1.1):
+                    meal.append(food)
+
+
+
+
 
 
 
@@ -294,7 +302,6 @@ def login():
             # if login is right, add username to the session and redirect to home
             # create session via the username
             session['username'] = username
-            session['logged_in'] = True
             flash('You were logged in')
             return redirect(url_for('meal_maker'))
         # account info doesn't exist or password is incorrect
@@ -341,7 +348,6 @@ def register():
                [request.form.get("username"), hash_pass, request.form.get("email")])
         db.commit()
         session['username'] = username
-        session['logged_in'] = True
         return redirect(url_for("survey"))
 
 @app.route('/logout')
