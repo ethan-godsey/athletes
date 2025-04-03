@@ -152,7 +152,7 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
 
     # Create a figure and axis
     fig, ax = plt.subplots()
-    ax.pie(sizes, labels=labels, colors=colors, wedgeprops=dict(width=0.45))
+    ax.pie(sizes, labels=labels, colors=colors, wedgeprops={'linewidth': .5, 'edgecolor': 'black'})
     ax.set_title('Macronutrient Intake')
     ax.axis('equal')
 
