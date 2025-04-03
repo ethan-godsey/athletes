@@ -188,7 +188,7 @@ def meal_maker():
     # load in the menus with scraped data from sodexo
     return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER, username=session.get('username'))
 
-
+'''
 def maker_helper(foods: [dict]):
     premade_meals = []
     db = get_db()
@@ -206,6 +206,7 @@ def maker_helper(foods: [dict]):
         total_carbs = 0
         total_fats = 0
         for food in foods:
+    '''
 
 
 
