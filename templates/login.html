@@ -3,7 +3,10 @@
 {% block body %}
 <div>
     <title>Login</title>
+        <h1>Log in!</h1>
+    {% if error is not none %}
     <h1>{{ error }}</h1>
+    {% endif %}
     <form id="login-form" action="/login" method="post">
         <input
                 autocomplete="off"
