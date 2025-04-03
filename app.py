@@ -180,18 +180,35 @@ def meal_maker():
     session['daily_protein'] = session.get('daily_protein', 0)
     session['daily_carbs'] = session.get('daily_carbs', 0)
 
-    breakfast_meals = []
-    lunch_meals = []
-    dinner_meals = []
+    breakfast_meals = maker_helper(BREAKFAST)
+    lunch_meals = maker_helper(LUNCH)
+    dinner_meals = maker_helper(DINNER)
 
 
     # load in the menus with scraped data from sodexo
     return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER, username=session.get('username'))
 
-'''
+
 def maker_helper(foods: [dict]):
-    for food in foods:
-'''
+    premade_meals = []
+    db = get_db()
+    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['id']
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
+    user_bmr = int(bmr_row['bmr'])
+    needed_cals = user_bmr/3
+    needed_protein = int(((user_bmr * 0.3)/4)/3)
+    needed_carbs = int(((user_bmr * 0.5)/4)/3)
+    needed_fats = int(((user_bmr * 0.2) / 9)/3)
+    while len(premade_meals) < 10:
+        total_cals = 0
+        total_protein = 0
+        total_carbs = 0
+        total_fats = 0
+        for food in foods:
+
+
+
 
 
 @app.route('/create')
