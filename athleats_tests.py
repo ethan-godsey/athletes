@@ -8,7 +8,6 @@ class AthleatsTestCase(unittest.TestCase):
     def setUp(self):
         # make temporary database for app to run on in tests
         self.db_fd, athleats.app.config['DATABASE'] = tempfile.mkstemp()
-
         # enter testing mode and make a "user of the app"
         athleats.app.testing = True
         self.app = athleats.app.test_client()
@@ -17,7 +16,8 @@ class AthleatsTestCase(unittest.TestCase):
         with athleats.app.app_context():
             athleats.init_db()
 
-        rv = self.app.post('/register', data={ 'username': 'admin', 'password': '1234', 'email': 'admin@iwu.edu'})
+        fake_client = self.app.post('/register', data={ 'username': 'admin', 'password': '1234', 'email': 'admin@iwu.edu'})
+        fake_survey = self.app.post('/survey', data={'height' : 73, 'weight' : 180, 'age' : 20, 'activity' : 4, 'gender' : 'Male' })
 
     def tearDown(self):
         # close the temporary database and disconnect from it
@@ -32,6 +32,7 @@ class AthleatsTestCase(unittest.TestCase):
         assert b'Welcome' in rv.data
 
     def test_add_meal(self):
+
         self.app.post('/added_meal', data=dict(
             h_cals = '600',
             h_fats = '30',

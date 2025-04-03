@@ -7,9 +7,9 @@
     <h3>Daily Macronutrient Intake</h3>
     <img src="{{ graph_url }}" alt="Caloric/Macro Intake Chart" class="img-fluid">
 
-    <p>Calories: {{ session.get('daily_cals', 0) }}</p>
-    <p>Carbs: {{ session.get('daily_carbs', 0) }}g</p>
-    <p>Fats: {{ session.get('daily_fats', 0) }}g</p>
-    <p>Protein: {{ session.get('daily_protein', 0) }}g</p>
+    <p>Calories: {{ session.get('daily_cals', 0) }} / {{ user_bmr }} daily calories</p>
+    <p>Carbs: {{ session.get('daily_carbs', 0) }} / {{ needed_carbs }}g daily carbs</p>
+    <p>Fats: {{ session.get('daily_fats', 0) }} / {{ needed_fats }}g daily fats</p>
+    <p>Protein: {{ session.get('daily_protein', 0) }} / {{ needed_protein }}g daily protein</p>
 </div>
 {% endblock %}
