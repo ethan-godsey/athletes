@@ -65,11 +65,11 @@ for section in sections:
             }
 
             # organize data into 3 lists depending on meal
-            if "BREAKFAST" in meal:
+            if "BREAKFAST" in meal and food_dict['calories'] != "":
                 breakfast.append(food_dict)
-            elif "LUNCH" in meal:
+            elif "LUNCH" in meal and food_dict['calories'] != "":
                 lunch.append(food_dict)
-            else:
+            elif "DINNER" in meal and food_dict['calories'] != "":
                 dinner.append(food_dict)
 
 

@@ -7,7 +7,6 @@
 <div class="container">
     <h1>Breakfast</h1>
     {% for food in breakfast %}
-        {% if food.calories is not none %}
         <div class="container bg-light rounded col-4 border">
             <h3><strong>{{ food.name }}</strong></h3>
             <ul>
@@ -17,7 +16,6 @@
                 <li> {{ food.fats }} Fats </li>
             </ul>
         </div>
-        {% endif %}
     {% endfor %}
 </div>
 <div class="container">
