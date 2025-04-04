@@ -4,9 +4,12 @@ from main import get_breakfast, get_lunch, get_dinner
 from flask import Flask, request, g, redirect, url_for, render_template, flash, session
 from sqlite3 import dbapi2 as sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
+import matplotlib
+matplotlib.use('Agg') # for apple computers to generate a graph
 import matplotlib.pyplot as plt
 import os
 import time
+import random
 
 app = Flask(__name__)
 
@@ -102,24 +105,25 @@ def survey():
 
             # call helper function to set bmr, and access user_id to be able to reference into other table
             bmr = get_BMR(height, weight, age, activity, gender)
-            user = session['user_id']
-
+            row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+            user = row['id']
             # add bmr info into the other table and save
             db.execute('INSERT INTO survey_info (user_id, bmr) VALUES (?, ?)', (user, bmr))
             db.commit()
             flash('Your BMR was saved!')
 
             # bring user to homepage
-            return redirect(url_for('menu_concept'))
+            return redirect(url_for('meal_maker'))
 
         # if invalid calc, keep them on the page to insert correct format
         except ValueError:
             bmr = "Invalid input"
     return render_template('survey.html', bmr=bmr)
 
+
 def generate_graph(calories: int, fat: int, carbs: int, protein: int):
     """
-    This function will take a user's caloric intake information and create a graph
+    Generates and saves a donut chart representing the user's macronutrient intake.
 
     :param calories: The amount of calories the user has consumed today
     :param fat: The amount(g) of fat that a user has consumed today
@@ -127,10 +131,20 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
     :param protein: The amount(g) of protein that a user has consumed today
     :return:
     """
-    user_bmr = session['bmr']
-    remaining_carbs = 0
-    remaining_fat = 0
-    remaining_protein = 0
+    db = get_db()
+    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['id']
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
+    user_bmr = bmr_row['bmr']
+    remaining_carbs = (user_bmr * 0.5 / 4) - carbs
+    remaining_fat = (user_bmr * 0.2 / 9) - fat
+    remaining_protein = (user_bmr * 0.3 / 4) - protein
+
+    # Ensure remaining values are non-negative
+    remaining_carbs = max(0, remaining_carbs)
+    remaining_fat = max(0, remaining_fat)
+    remaining_protein = max(0, remaining_protein)
+
     # Data for the donut chart
     sizes = [carbs, remaining_carbs, fat, remaining_fat, protein, remaining_protein]
     labels = ['Carbs', 'Carbs Remaining', 'Fat', 'Fat Remaining', 'Protein', 'Protein Remaining']
@@ -138,38 +152,64 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
 
     # Create a figure and axis
     fig, ax = plt.subplots()
-
-    # Create the donut chart
     ax.pie(sizes, labels=labels, colors=colors, wedgeprops=dict(width=0.45))
-
-    # Add a title
     ax.set_title('Macronutrient Intake')
-
-    # Equal aspect ratio ensures that pie is drawn as a circle
     ax.axis('equal')
-    #find some way to save image
-    plt.show()
+
+    # Save the image
+    graph_path = os.path.join('static', 'progress_chart.png')
+    plt.savefig(graph_path)
+    plt.close()
 
 # constant lists of meals scraped from the sodexo website
 BREAKFAST = get_breakfast()
 LUNCH = get_lunch()
 DINNER = get_dinner()
 @app.route('/')
-def menu_concept():
-    '''func: menu_concept: sets session constants and loads homepage if user is logged in'''
+
+def meal_maker():
+    '''func: meal_maker: sets session constants and loads homepage if user is logged in'''
 
     # check if user is logged in
     if session.get('username') is None:
         return redirect("/login")
 
     # set session variables
-    session['daily_cals'] = 0
-    session['daily_fats'] = 0
-    session['daily_protein'] = 0
-    session['daily_carbs'] = 0
+    session['daily_cals'] = session.get('daily_cals', 0)
+    session['daily_fats'] = session.get('daily_fats', 0)
+    session['daily_protein'] = session.get('daily_protein', 0)
+    session['daily_carbs'] = session.get('daily_carbs', 0)
+
+    # breakfast_meals = maker_helper(BREAKFAST)
+    # lunch_meals = maker_helper(LUNCH)
+    # dinner_meals = maker_helper(DINNER)
+
 
     # load in the menus with scraped data from sodexo
     return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER, username=session.get('username'))
+
+'''
+def maker_helper(foods: [dict]):
+    premade_meals = []
+    db = get_db()
+    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['id']
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
+    user_bmr = int(bmr_row['bmr'])
+    needed_cals = user_bmr/3
+    needed_protein = int(((user_bmr * 0.3)/4)/3)
+    needed_carbs = int(((user_bmr * 0.5)/4)/3)
+    needed_fats = int(((user_bmr * 0.2) / 9)/3)
+    while len(premade_meals) < 10:
+        total_cals = 0
+        total_protein = 0
+        total_carbs = 0
+        total_fats = 0
+        for food in foods:
+    '''
+
+
+
 
 
 @app.route('/create')
@@ -236,11 +276,7 @@ def added_meal():
 
     return redirect(url_for('progress') )
 
-@app.route('/progress', methods=['POST', 'GET'])
-def progress():
-    '''func: progress: goes to the daily progress tab where daily calorie goals are tracked'''
-    print(session['daily_cals'])
-    return render_template("progress.html")
+
 @app.route('/login', methods=['POST', 'GET'])
 def login():
     # error message to display if login is invalid
@@ -259,7 +295,7 @@ def login():
             # create session via the username
             session['username'] = username
             flash('You were logged in')
-            return redirect(url_for('menu_concept'))
+            return redirect(url_for('meal_maker'))
         # account info doesn't exist or password is incorrect
         else:
             error = 'Invalid username or password'
@@ -303,7 +339,8 @@ def register():
         db.execute('INSERT INTO account_info (username, password, email) VALUES (?, ?, ?)',
                [request.form.get("username"), hash_pass, request.form.get("email")])
         db.commit()
-        return redirect(url_for("login"))
+        session['username'] = username
+        return redirect(url_for("survey"))
 
 @app.route('/logout')
 def logout():
@@ -311,3 +348,24 @@ def logout():
     session.pop('username', None)
     flash('You were logged out')
     return redirect(url_for('login'))
+
+@app.route('/progress', methods=['GET'])
+def progress():
+    """Display daily progress along with a macronutrient intake graph."""
+    generate_graph(
+        session.get('daily_cals'),
+        session.get('daily_fats'),
+        session.get('daily_carbs'),
+        session.get('daily_protein'),
+    )
+
+    db = get_db()
+    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['id']
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
+    user_bmr = int(bmr_row['bmr'])
+    needed_protein = int((user_bmr * 0.3)/4)
+    needed_carbs = int((user_bmr * 0.5)/4)
+    needed_fats = int((user_bmr * 0.2) / 9)
+    return render_template("progress.html", graph_url="/static/progress_chart.png", user_bmr=user_bmr,
+                           needed_protein=needed_protein, needed_fats=needed_fats, needed_carbs=needed_carbs)
