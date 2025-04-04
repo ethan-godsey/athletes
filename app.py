@@ -181,15 +181,16 @@ def meal_maker():
     session['daily_carbs'] = session.get('daily_carbs', 0)
 
     breakfast_meals = maker_helper(BREAKFAST)
-    lunch_meals = maker_helper(LUNCH)
-    dinner_meals = maker_helper(DINNER)
+    # lunch_meals = maker_helper(LUNCH)
+    # dinner_meals = maker_helper(DINNER)
     print(breakfast_meals)
-    print(lunch_meals)
-    print(dinner_meals)
+    # print(lunch_meals)
+    # print(dinner_meals)
 
 
     # load in the menus with scraped data from sodexo
     return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER, username=session.get('username'))
+
 
 def maker_helper(foods: [dict]):
     premade_meals = []
@@ -199,32 +200,20 @@ def maker_helper(foods: [dict]):
     bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
     user_bmr = int(bmr_row['bmr'])
     needed_cals = user_bmr/3
-    needed_protein = int(((user_bmr * 0.3)/4)/3)
-    needed_carbs = int(((user_bmr * 0.5)/4)/3)
-    needed_fats = int(((user_bmr * 0.2) / 9)/3)
-    while len(premade_meals) < 5:
-        random.shuffle(foods)
+    while len(premade_meals) < 1:
         meal = []
         total_cals = 0
-        total_protein = 0
-        total_carbs = 0
-        total_fats = 0
+        count = 0
         for food in foods:
-            if (total_cals + int(food['calories']) < needed_cals * 1.1) and \
-                (total_protein + int(food['protein'].split('g')[0]) < needed_protein * 1.1) and \
-                    (total_carbs + int(food['carbohydrates'].split('g')[0]) < needed_carbs * 1.1) and \
-                    (total_fats + int(food['fats'].split('g')[0]) < needed_fats * 1.1):
-                    meal.append(food)
-                    total_cals += int(food['calories'])
-                    total_protein += int(food['protein'].split('g')[0])
-                    total_carbs += int(food['carbohydrates'].split('g')[0])
-                    total_fats += int(food['fats'].split('g')[0])
-                    if len(meal) > 3 and len(meal) < 6:
-                        premade_meals.append(meal)
+            count += 1
+            if total_cals + int(food['calories']) < user_bmr:
+                meal.append(food)
+                total_cals += int(food['calories'])
+                if len(meal) > 4:
+                    premade_meals.append(meal)
                     break
-            if len(meal) < 3:
+            if count > len(foods) - 2:
                 break
-
     return premade_meals
 
 @app.route('/create')
