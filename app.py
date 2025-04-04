@@ -171,7 +171,7 @@ def meal_maker():
     '''func: meal_maker: sets session constants and loads homepage if user is logged in'''
 
     # check if user is logged in
-    if not session.get('logged_in'):
+    if session.get('username') is None:
         return redirect("/login")
 
     # set session variables
@@ -294,7 +294,6 @@ def login():
             # if login is right, add username to the session and redirect to home
             # create session via the username
             session['username'] = username
-            session['logged_in'] = True
             flash('You were logged in')
             return redirect(url_for('meal_maker'))
         # account info doesn't exist or password is incorrect
@@ -341,7 +340,6 @@ def register():
                [request.form.get("username"), hash_pass, request.form.get("email")])
         db.commit()
         session['username'] = username
-        session['logged_in'] = True
         return redirect(url_for("survey"))
 
 @app.route('/logout')
