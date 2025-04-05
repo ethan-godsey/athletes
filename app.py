@@ -180,13 +180,13 @@ def meal_maker():
     session['daily_protein'] = session.get('daily_protein', 0)
     session['daily_carbs'] = session.get('daily_carbs', 0)
 
-    breakfast_meals = maker_helper(BREAKFAST)
+    # breakfast_meals = maker_helper(BREAKFAST)
     lunch_meals = maker_helper(LUNCH)
     dinner_meals = maker_helper(DINNER)
 
 
     # load in the menus with scraped data from sodexo
-    return render_template('home.html', breakfast=breakfast_meals, lunch=lunch_meals, dinner=dinner_meals, username=session.get('username'))
+    return render_template('home.html', lunch=lunch_meals, dinner=dinner_meals, username=session.get('username'))
 
 
 def maker_helper(foods: [dict]):
