@@ -180,15 +180,15 @@ def meal_maker():
     session['daily_protein'] = session.get('daily_protein', 0)
     session['daily_carbs'] = session.get('daily_carbs', 0)
 
-    # breakfast_meals = maker_helper(BREAKFAST)
-    # lunch_meals = maker_helper(LUNCH)
-    # dinner_meals = maker_helper(DINNER)
+    breakfast_meals = maker_helper(BREAKFAST)
+    lunch_meals = maker_helper(LUNCH)
+    dinner_meals = maker_helper(DINNER)
 
 
     # load in the menus with scraped data from sodexo
-    return render_template('home.html', breakfast=BREAKFAST, lunch=LUNCH, dinner=DINNER, username=session.get('username'))
+    return render_template('home.html', breakfast=breakfast_meals, lunch=lunch_meals, dinner=dinner_meals, username=session.get('username'))
 
-'''
+
 def maker_helper(foods: [dict]):
     premade_meals = []
     db = get_db()
@@ -197,20 +197,32 @@ def maker_helper(foods: [dict]):
     bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
     user_bmr = int(bmr_row['bmr'])
     needed_cals = user_bmr/3
-    needed_protein = int(((user_bmr * 0.3)/4)/3)
-    needed_carbs = int(((user_bmr * 0.5)/4)/3)
-    needed_fats = int(((user_bmr * 0.2) / 9)/3)
-    while len(premade_meals) < 10:
+    attempts = 0
+    while len(premade_meals) < 9 and attempts < 250:
+        attempts += 1
+        meal = []
         total_cals = 0
         total_protein = 0
         total_carbs = 0
         total_fats = 0
-        for food in foods:
-    '''
-
-
-
-
+        count = 0
+        while total_cals < user_bmr:
+            count += 1
+            index = random.randint(0, len(foods) - 1)
+            if total_cals + int(foods[index]['calories']) < needed_cals:
+                meal.append(foods[index]['name'])
+                total_cals += int(foods[index]['calories'])
+                total_protein += int(foods[index]['protein'].split('g')[0])
+                total_carbs += int(foods[index]['carbohydrates'].split('g')[0])
+                total_fats += int(foods[index]['fats'].split('g')[0])
+                if total_cals > needed_cals * .8 and total_protein > 60:
+                    macros = [total_cals, total_carbs, total_protein, total_fats]
+                    meal.append(macros)
+                    premade_meals.append(meal)
+                    break
+            if count > len(foods) - 2:
+                break
+    return premade_meals
 
 @app.route('/create')
 
