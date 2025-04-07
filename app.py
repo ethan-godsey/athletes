@@ -180,13 +180,13 @@ def meal_maker():
     session['daily_protein'] = session.get('daily_protein', 0)
     session['daily_carbs'] = session.get('daily_carbs', 0)
 
-    # breakfast_meals = maker_helper(BREAKFAST)
+    breakfast_meals = maker_helper(BREAKFAST)
     lunch_meals = maker_helper(LUNCH)
     dinner_meals = maker_helper(DINNER)
 
 
     # load in the menus with scraped data from sodexo
-    return render_template('home.html', lunch=lunch_meals, dinner=dinner_meals, username=session.get('username'))
+    return render_template('home.html', breakfast=breakfast_meals, lunch=lunch_meals, dinner=dinner_meals, username=session.get('username'))
 
 
 def maker_helper(foods: [dict]):
@@ -215,7 +215,7 @@ def maker_helper(foods: [dict]):
                 total_protein += int(foods[index]['protein'].split('g')[0])
                 total_carbs += int(foods[index]['carbohydrates'].split('g')[0])
                 total_fats += int(foods[index]['fats'].split('g')[0])
-                if total_cals > needed_cals * .8 and total_protein > 60:
+                if total_cals > needed_cals * .8 and total_protein > 75:
                     macros = [total_cals, total_carbs, total_protein, total_fats]
                     meal.append(macros)
                     premade_meals.append(meal)
