@@ -152,7 +152,7 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
 
     # Create a figure and axis
     fig, ax = plt.subplots()
-    ax.pie(sizes, labels=labels, colors=colors, wedgeprops=dict(width=0.45))
+    ax.pie(sizes, labels=labels, colors=colors, wedgeprops={'linewidth': .5, 'edgecolor': 'black'})
     ax.set_title('Macronutrient Intake')
     ax.axis('equal')
 
@@ -381,3 +381,7 @@ def progress():
     needed_fats = int((user_bmr * 0.2) / 9)
     return render_template("progress.html", graph_url="/static/progress_chart.png", user_bmr=user_bmr,
                            needed_protein=needed_protein, needed_fats=needed_fats, needed_carbs=needed_carbs)
+
+@app.route('/profile', methods=['GET'])
+def profile():
+    return render_template('profile.html', username=session.get('username'))
