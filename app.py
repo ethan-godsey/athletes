@@ -369,3 +369,7 @@ def progress():
     needed_fats = int((user_bmr * 0.2) / 9)
     return render_template("progress.html", graph_url="/static/progress_chart.png", user_bmr=user_bmr,
                            needed_protein=needed_protein, needed_fats=needed_fats, needed_carbs=needed_carbs)
+
+@app.route('/profile', methods=['GET'])
+def profile():
+    return render_template('profile.html', username=session.get('username'))
