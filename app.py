@@ -215,7 +215,7 @@ def maker_helper(foods: [dict]):
                 total_protein += int(foods[index]['protein'].split('g')[0])
                 total_carbs += int(foods[index]['carbohydrates'].split('g')[0])
                 total_fats += int(foods[index]['fats'].split('g')[0])
-                if total_cals > needed_cals * .8 and total_protein > 75:
+                if total_cals > needed_cals * .8 and total_protein > 60:
                     macros = [total_cals, total_carbs, total_protein, total_fats]
                     meal.append(macros)
                     premade_meals.append(meal)
