@@ -88,9 +88,34 @@ class AthleatsTestCase(unittest.TestCase):
         assert b'40' in rv.data
         assert b'42' in rv.data
 
-    '''
     def test_survey(self):
-        self.app.post()
-    '''
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+        response = self.app.post('/survey', data={
+            'feet': 6, 'inches': 1,
+            'weight': 180, 'age': 21,
+            'activity': 4, 'gender': 'Male'
+        }, follow_redirects=True)
+        self.assertIn(b'Welcome', response.data)
 
+    def test_generate_donut_graph(self):
+        with athleats.app.app_context():
+            # Log in the test user
+            with self.app.session_transaction() as sess:
+                sess['username'] = 'admin'
 
+            # Set up a known BMR in the database for the user
+            db = athleats.get_db()
+            user_id = db.execute('SELECT id FROM account_info WHERE username = ?', ('admin',)).fetchone()['id']
+            db.execute('INSERT INTO survey_info (user_id, bmr) VALUES (?, ?)', (user_id, 2500))
+            db.commit()
+
+            # Call the donut graph generator with sample values
+            athleats.generate_donut_graph(calories=2000, fat=70, carbs=250, protein=160)
+
+            # Check if the file was created
+            graph_path = os.path.join('static', 'progress_chart.png')
+            self.assertTrue(os.path.exists(graph_path), "Donut graph image was not generated.")
+
+            # Clean up the image file after the test
+            if os.path.exists(graph_path):
+                os.remove(graph_path)
