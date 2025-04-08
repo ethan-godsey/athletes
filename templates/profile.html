@@ -1,5 +1,22 @@
 {% extends "layout.html" %}
 
 {% block body %}
-    <h2>Profile Tab</h2>
+    <h2 class="border p-3 text-center mt-3 bg-success text-white mx-3">Profile Tab</h2>
+    <div class="container">
+        <div class="row">
+            <div class="col col-md-9 border text-left">
+                <p>information to be put here</p>
+            </div>
+            <div class="col col-md-3">
+                <div class="card text-center pb-2" style="width: 18rem;">
+                    <img class="card-img-top" src="https://t4.ftcdn.net/jpg/04/10/43/77/360_F_410437733_hdq4Q3QOH9uwh0mcqAhRFzOKfrCR24Ta.jpg" alt="card image top">
+                    <div class="card-bottom">
+                        <h5 class="card-title">{{ username }}</h5>
+                        <p class="card-text">information</p>
+                        <a href="#" class="btn btn-primary">history</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}
