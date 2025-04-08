@@ -171,7 +171,7 @@ def meal_maker():
     '''func: meal_maker: sets session constants and loads homepage if user is logged in'''
 
     # check if user is logged in
-    if session.get('username') is None:
+    if session.get('username') == None:
         return redirect("/login")
 
     # set session variables
@@ -184,7 +184,6 @@ def meal_maker():
     lunch_meals = maker_helper(LUNCH)
     dinner_meals = maker_helper(DINNER)
 
-
     # load in the menus with scraped data from sodexo
     return render_template('home.html', breakfast=breakfast_meals, lunch=lunch_meals, dinner=dinner_meals, username=session.get('username'))
 
@@ -192,9 +191,9 @@ def meal_maker():
 def maker_helper(foods: [dict]):
     premade_meals = []
     db = get_db()
-    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchall()[0]
     correct_id = row['id']
-    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchall()[0]
     user_bmr = int(bmr_row['bmr'])
     needed_cals = user_bmr/3
     attempts = 0
