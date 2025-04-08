@@ -58,17 +58,19 @@ def close_db(error):
     if hasattr(g, 'sqlite_db'):
         g.sqlite_db.close()
         
-def get_BMR(height: int, weight: int, age: int, activity: int, gender: str) -> float:
+def get_BMR(feet: int, inches: int, weight: int, age: int, activity: int, gender: str) -> float:
     """
     helper function to calculate basal metabolic rate using the Mifflin-St Jeor equation
 
-    :param height: The user's height in inches
+    :param feet: The user's height in feet
+    :param inches: the user's height in inches
     :param weight: The user's weight in pounds
     :param age: The user's age in years
     :param activity: The user's activity level, rated 1-5
     :param gender: The user's gender, either male or female
     :return: An estimate of the user's BMR
     """
+    height = (feet * 12) + inches
     BMR = 0
     if gender == "Female":
         BMR = 655 + (weight * 4.35 ) + (4.7 * height) - (4.7 * age)
@@ -97,14 +99,15 @@ def survey():
     if request.method == 'POST':
         try:
             # gather inputted info
-            height = int(request.form['height'])
+            feet = int(request.form['feet'])
+            inches = int(request.form['inches'])
             weight = int(request.form['weight'])
             age = int(request.form['age'])
             activity = int(request.form['activity'])
             gender = request.form['gender']
 
             # call helper function to set bmr, and access user_id to be able to reference into other table
-            bmr = get_BMR(height, weight, age, activity, gender)
+            bmr = get_BMR(feet, inches, weight, age, activity, gender)
             row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
             user = row['id']
             # add bmr info into the other table and save
@@ -121,7 +124,7 @@ def survey():
     return render_template('survey.html', bmr=bmr)
 
 
-def generate_graph(calories: int, fat: int, carbs: int, protein: int):
+def generate_donut_graph(calories: int, fat: int, carbs: int, protein: int):
     """
     Generates and saves a donut chart representing the user's macronutrient intake.
 
@@ -160,6 +163,11 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
     graph_path = os.path.join('static', 'progress_chart.png')
     plt.savefig(graph_path)
     plt.close()
+
+def generate_progress_bars(calories: int, fat: int, carbs: int, protein: int):
+    """
+
+    """
 
 # constant lists of meals scraped from the sodexo website
 BREAKFAST = get_breakfast()
@@ -354,11 +362,17 @@ def logout():
 @app.route('/progress', methods=['GET'])
 def progress():
     """Display daily progress along with a macronutrient intake graph."""
-    generate_graph(
+    generate_donut_graph(
         session.get('daily_cals'),
         session.get('daily_fats'),
         session.get('daily_carbs'),
-        session.get('daily_protein'),
+        session.get('daily_protein')
+    )
+    generate_progress_graph(
+        session.get('daily_cals'),
+        session.get('daily_fats'),
+        session.get('daily_carbs'),
+        session.get('daily_protein')
     )
 
     db = get_db()
