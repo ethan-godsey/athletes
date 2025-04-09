@@ -196,8 +196,9 @@ def maker_helper(foods: [dict]):
     bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchall()[0]
     user_bmr = int(bmr_row['bmr'])
     needed_cals = user_bmr/3
+    needed_proteins = (needed_cals/4) * .3
     attempts = 0
-    while len(premade_meals) < 9 and attempts < 250:
+    while len(premade_meals) < 9 and attempts < 2500:
         attempts += 1
         meal = []
         total_cals = 0
@@ -214,7 +215,7 @@ def maker_helper(foods: [dict]):
                 total_protein += int(foods[index]['protein'].split('g')[0])
                 total_carbs += int(foods[index]['carbohydrates'].split('g')[0])
                 total_fats += int(foods[index]['fats'].split('g')[0])
-                if total_cals > needed_cals * .8 and total_protein > 60:
+                if total_cals > needed_cals * .8 and total_protein > (needed_proteins * .9):
                     macros = [total_cals, total_carbs, total_protein, total_fats]
                     meal.append(macros)
                     premade_meals.append(meal)

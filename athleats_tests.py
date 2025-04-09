@@ -88,9 +88,4 @@ class AthleatsTestCase(unittest.TestCase):
         assert b'40' in rv.data
         assert b'42' in rv.data
 
-    '''
-    def test_survey(self):
-        self.app.post()
-    '''
-
 
