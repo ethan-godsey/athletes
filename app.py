@@ -380,9 +380,9 @@ def progress():
     )
 
     db = get_db()
-    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchall()[0]
     correct_id = row['id']
-    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchall()[0]
     user_bmr = int(bmr_row['bmr'])
     needed_protein = int((user_bmr * 0.3)/4)
     needed_carbs = int((user_bmr * 0.5)/4)
