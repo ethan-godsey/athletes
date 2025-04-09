@@ -99,7 +99,7 @@ def survey():
     if request.method == 'POST':
         try:
             # gather inputted info
-            height = int(request.form['height'])
+            height = (int(request.form['feet']) * 12) + int(request.form['inches'])
             weight = int(request.form['weight'])
             age = int(request.form['age'])
             activity = int(request.form['activity'])
@@ -198,6 +198,8 @@ def maker_helper(foods: [dict]):
     db = get_db()
     row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchall()[0]
     correct_id = row['id']
+    print(correct_id)
+    print(list(db.execute('SELECT * FROM survey_info')))
     bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchall()[0]
     user_bmr = int(bmr_row['bmr'])
     needed_cals = user_bmr / 3
