@@ -5,7 +5,8 @@ from flask import Flask, request, g, redirect, url_for, render_template, flash, 
 from sqlite3 import dbapi2 as sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
 import matplotlib
-matplotlib.use('Agg') # for apple computers to generate a graph
+
+matplotlib.use('Agg')  # for apple computers to generate a graph
 import matplotlib.pyplot as plt
 import os
 import time
@@ -57,7 +58,8 @@ def close_db(error):
     """Closes the database again at the end of the request."""
     if hasattr(g, 'sqlite_db'):
         g.sqlite_db.close()
-        
+
+
 def get_BMR(feet: int, inches: int, weight: int, age: int, activity: int, gender: str) -> float:
     """
     helper function to calculate basal metabolic rate using the Mifflin-St Jeor equation
@@ -73,7 +75,7 @@ def get_BMR(feet: int, inches: int, weight: int, age: int, activity: int, gender
     height = (feet * 12) + inches
     BMR = 0
     if gender == "Female":
-        BMR = 655 + (weight * 4.35 ) + (4.7 * height) - (4.7 * age)
+        BMR = 655 + (weight * 4.35) + (4.7 * height) - (4.7 * age)
     else:
         BMR = 66 + (6.23 * weight) + (12.7 * height) - (6.8 * age)
     if activity == 1:
@@ -164,17 +166,14 @@ def generate_donut_graph(calories: int, fat: int, carbs: int, protein: int):
     plt.savefig(graph_path)
     plt.close()
 
-def generate_progress_bars(calories: int, fat: int, carbs: int, protein: int):
-    """
-
-    """
 
 # constant lists of meals scraped from the sodexo website
 BREAKFAST = get_breakfast()
 LUNCH = get_lunch()
 DINNER = get_dinner()
-@app.route('/')
 
+
+@app.route('/')
 def meal_maker():
     '''func: meal_maker: sets session constants and loads homepage if user is logged in'''
 
@@ -193,17 +192,20 @@ def meal_maker():
     dinner_meals = maker_helper(DINNER)
 
     # load in the menus with scraped data from sodexo
-    return render_template('home.html', breakfast=breakfast_meals, lunch=lunch_meals, dinner=dinner_meals, username=session.get('username'))
+    return render_template('home.html', breakfast=breakfast_meals, lunch=lunch_meals, dinner=dinner_meals,
+                           username=session.get('username'))
 
 
-def maker_helper(foods: [dict]):
+def maker_helper(foods: list[dict]):
     premade_meals = []
     db = get_db()
     row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchall()[0]
     correct_id = row['id']
+    assert len(list(db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)))) > 0
     bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchall()[0]
+
     user_bmr = int(bmr_row['bmr'])
-    needed_cals = user_bmr/3
+    needed_cals = user_bmr / 3
     attempts = 0
     while len(premade_meals) < 9 and attempts < 250:
         attempts += 1
@@ -231,8 +233,8 @@ def maker_helper(foods: [dict]):
                 break
     return premade_meals
 
-@app.route('/create')
 
+@app.route('/create')
 def display_items():
     '''func: display_items: displays items on create tab based on the time of day '''
 
@@ -255,6 +257,7 @@ def display_items():
         elif get_time() >= 13:
             return render_template('create.html', meal=DINNER)
 
+
 def get_time():
     '''func: get_time: helper method that uses time library to get local time
     return: int of the hour of the day in 24 hour time '''
@@ -263,6 +266,7 @@ def get_time():
     # index the datetime object to get the hour and return
     cur = cur[3]
     return cur
+
 
 @app.route('/added_meal', methods=['POST', 'GET'])
 def added_meal():
@@ -293,7 +297,7 @@ def added_meal():
 
     print(session['daily_cals'])
 
-    return redirect(url_for('progress') )
+    return redirect(url_for('progress'))
 
 
 @app.route('/login', methods=['POST', 'GET'])
@@ -320,11 +324,13 @@ def login():
             error = 'Invalid username or password'
     return render_template('login.html', error=error)
 
+
 @app.route('/register-redir', methods=["GET", "POST"])
 def register_form():
     '''func: register: bring user to the register page'''
     return render_template("register.html")
-  
+
+
 @app.route('/register', methods=["POST"])
 # registers a user if their information is unique
 def register():
@@ -356,10 +362,11 @@ def register():
         # if retrieved db data is none, account doesn't exist and can be added/ register
         hash_pass = generate_password_hash(request.form.get("password"))
         db.execute('INSERT INTO account_info (username, password, email) VALUES (?, ?, ?)',
-               [request.form.get("username"), hash_pass, request.form.get("email")])
+                   [request.form.get("username"), hash_pass, request.form.get("email")])
         db.commit()
         session['username'] = username
         return redirect(url_for("survey"))
+
 
 @app.route('/logout')
 def logout():
@@ -367,6 +374,7 @@ def logout():
     session.pop('username', None)
     flash('You were logged out')
     return redirect(url_for('login'))
+
 
 @app.route('/progress', methods=['GET'])
 def progress():
@@ -383,11 +391,12 @@ def progress():
     correct_id = row['id']
     bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchall()[0]
     user_bmr = int(bmr_row['bmr'])
-    needed_protein = int((user_bmr * 0.3)/4)
-    needed_carbs = int((user_bmr * 0.5)/4)
+    needed_protein = int((user_bmr * 0.3) / 4)
+    needed_carbs = int((user_bmr * 0.5) / 4)
     needed_fats = int((user_bmr * 0.2) / 9)
     return render_template("progress.html", graph_url="/static/progress_chart.png", user_bmr=user_bmr,
                            needed_protein=needed_protein, needed_fats=needed_fats, needed_carbs=needed_carbs)
+
 
 @app.route('/profile', methods=['GET'])
 def profile():
