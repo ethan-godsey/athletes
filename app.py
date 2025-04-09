@@ -135,9 +135,9 @@ def generate_donut_graph(calories: int, fat: int, carbs: int, protein: int):
     :return:
     """
     db = get_db()
-    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchall()[0]
     correct_id = row['id']
-    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchall()[0]
     user_bmr = bmr_row['bmr']
     remaining_carbs = (user_bmr * 0.5 / 4) - carbs
     remaining_fat = (user_bmr * 0.2 / 9) - fat
@@ -378,12 +378,6 @@ def progress():
         session.get('daily_carbs'),
         session.get('daily_protein')
     )
-    generate_progress_graph(
-        session.get('daily_cals'),
-        session.get('daily_fats'),
-        session.get('daily_carbs'),
-        session.get('daily_protein')
-    )
 
     db = get_db()
     row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
@@ -399,3 +393,8 @@ def progress():
 @app.route('/profile', methods=['GET'])
 def profile():
     return render_template('profile.html', username=session.get('username'))
+
+
+@app.route('/history', methods=['GET'])
+def history():
+    return render_template('history.html')
