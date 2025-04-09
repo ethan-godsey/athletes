@@ -60,19 +60,17 @@ def close_db(error):
         g.sqlite_db.close()
 
 
-def get_BMR(feet: int, inches: int, weight: int, age: int, activity: int, gender: str) -> float:
+def get_BMR(height: int, weight: int, age: int, activity: int, gender: str) -> float:
     """
     helper function to calculate basal metabolic rate using the Mifflin-St Jeor equation
 
-    :param feet: The user's height in feet
-    :param inches: the user's height in inches
+    :param height: The user's height in inches
     :param weight: The user's weight in pounds
     :param age: The user's age in years
     :param activity: The user's activity level, rated 1-5
     :param gender: The user's gender, either male or female
     :return: An estimate of the user's BMR
     """
-    height = (feet * 12) + inches
     BMR = 0
     if gender == "Female":
         BMR = 655 + (weight * 4.35) + (4.7 * height) - (4.7 * age)
@@ -101,15 +99,14 @@ def survey():
     if request.method == 'POST':
         try:
             # gather inputted info
-            feet = int(request.form['feet'])
-            inches = int(request.form['inches'])
+            height = int(request.form['height'])
             weight = int(request.form['weight'])
             age = int(request.form['age'])
             activity = int(request.form['activity'])
             gender = request.form['gender']
 
             # call helper function to set bmr, and access user_id to be able to reference into other table
-            bmr = get_BMR(feet, inches, weight, age, activity, gender)
+            bmr = get_BMR(height, weight, age, activity, gender)
             row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
             user = row['id']
             # add bmr info into the other table and save
@@ -126,7 +123,7 @@ def survey():
     return render_template('survey.html', bmr=bmr)
 
 
-def generate_donut_graph(calories: int, fat: int, carbs: int, protein: int):
+def generate_graph(calories: int, fat: int, carbs: int, protein: int):
     """
     Generates and saves a donut chart representing the user's macronutrient intake.
 
@@ -137,9 +134,9 @@ def generate_donut_graph(calories: int, fat: int, carbs: int, protein: int):
     :return:
     """
     db = get_db()
-    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchall()[0]
+    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
     correct_id = row['id']
-    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchall()[0]
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
     user_bmr = bmr_row['bmr']
     remaining_carbs = (user_bmr * 0.5 / 4) - carbs
     remaining_fat = (user_bmr * 0.2 / 9) - fat
@@ -196,14 +193,12 @@ def meal_maker():
                            username=session.get('username'))
 
 
-def maker_helper(foods: list[dict]):
+def maker_helper(foods: [dict]):
     premade_meals = []
     db = get_db()
     row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchall()[0]
     correct_id = row['id']
-    assert len(list(db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)))) > 0
     bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchall()[0]
-
     user_bmr = int(bmr_row['bmr'])
     needed_cals = user_bmr / 3
     attempts = 0
@@ -379,17 +374,17 @@ def logout():
 @app.route('/progress', methods=['GET'])
 def progress():
     """Display daily progress along with a macronutrient intake graph."""
-    generate_donut_graph(
+    generate_graph(
         session.get('daily_cals'),
         session.get('daily_fats'),
         session.get('daily_carbs'),
-        session.get('daily_protein')
+        session.get('daily_protein'),
     )
 
     db = get_db()
-    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchall()[0]
+    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
     correct_id = row['id']
-    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchall()[0]
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
     user_bmr = int(bmr_row['bmr'])
     needed_protein = int((user_bmr * 0.3) / 4)
     needed_carbs = int((user_bmr * 0.5) / 4)
@@ -401,8 +396,3 @@ def progress():
 @app.route('/profile', methods=['GET'])
 def profile():
     return render_template('profile.html', username=session.get('username'))
-
-
-@app.route('/history', methods=['GET'])
-def history():
-    return render_template('history.html')
