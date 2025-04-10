@@ -5,13 +5,16 @@
     <a href="/logout">logout</a>
 </div>
 <div>
-    <select>
-        <option>High Protein</option>
-        <option>High Carb</option>
-        <option>High Fat</option>
-        <option>Snack</option>
-
-    </select>
+    <form method="GET" action="{{ url_for('meal_maker') }}">
+        <select name="food_filter" id="filter" class="form-select d-inline">
+            <option value="">Default</option>
+            <option value="high_protein">High Protein</option>
+            <option value="high_carb">High Carb</option>
+            <option value="high_fat">High Fat</option>
+            <option value="snack">Snack</option>
+        </select>
+        <button class="btn btn-primary">Apply</button>
+    </form>
 </div>
 <div class="container">
     <h1>Breakfast</h1>
