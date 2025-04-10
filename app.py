@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import os
 import time
 import random
+from datetime import date, timedelta
 
 app = Flask(__name__)
 
@@ -60,7 +61,7 @@ def close_db(error):
         g.sqlite_db.close()
 
 
-def get_BMR(height: int, weight: int, age: int, activity: int, gender: str) -> float:
+def get_BMR(feet: int, inches: int, weight: int, age: int, activity: int, gender: str) -> float:
     """
     helper function to calculate basal metabolic rate using the Mifflin-St Jeor equation
 
@@ -71,6 +72,7 @@ def get_BMR(height: int, weight: int, age: int, activity: int, gender: str) -> f
     :param gender: The user's gender, either male or female
     :return: An estimate of the user's BMR
     """
+    height = (feet*12) + inches
     BMR = 0
     if gender == "Female":
         BMR = 655 + (weight * 4.35) + (4.7 * height) - (4.7 * age)
@@ -99,14 +101,15 @@ def survey():
     if request.method == 'POST':
         try:
             # gather inputted info
-            height = int(request.form['height'])
+            feet = int(request.form['feet'])
+            inches = int(request.form['inches'])
             weight = int(request.form['weight'])
             age = int(request.form['age'])
             activity = int(request.form['activity'])
             gender = request.form['gender']
 
             # call helper function to set bmr, and access user_id to be able to reference into other table
-            bmr = get_BMR(height, weight, age, activity, gender)
+            bmr = get_BMR(feet, inches, weight, age, activity, gender)
             row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
             user = row['id']
             # add bmr info into the other table and save
@@ -395,4 +398,10 @@ def progress():
 
 @app.route('/profile', methods=['GET'])
 def profile():
-    return render_template('profile.html', username=session.get('username'))
+    # Example: pretend these are performance results for the current month
+    calendar_data = {
+        "2025-04-09": "red",
+        "2025-04-10": "green",
+        "2025-04-11": "yellow",
+    }
+    return render_template('profile.html', username=session.get('username'), calendar_data=calendar_data)
