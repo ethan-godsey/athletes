@@ -46,7 +46,9 @@
                 {% set day_str = "2025-04-" + ("%02d" % day) %}
                 <div class="calendar-day">
                     {{ day }}
-
+                    {% if day_str in calendar_data %}
+                        <div class="dot {{ calendar_data[day_str] }}"></div>
+                    {% endif %}
                 </div>
             {% endfor %}
         </div>
