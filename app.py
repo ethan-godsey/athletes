@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import os
 import time
 import random
+import datetime
 
 app = Flask(__name__)
 
@@ -105,10 +106,10 @@ def survey():
 
             # call helper function to set bmr, and access user_id to be able to reference into other table
             bmr = get_BMR(height, weight, age, activity, gender)
-            row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
-            user = row['id']
+            row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+            user = row['person_id']
             # add bmr info into the other table and save
-            db.execute('INSERT INTO survey_info (user_id, bmr) VALUES (?, ?)', (user, bmr))
+            db.execute('INSERT INTO survey_info (person_id, bmr) VALUES (?, ?)', (user, bmr))
             db.commit()
             flash('Your BMR was saved!')
 
@@ -132,10 +133,13 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
     :return:
     """
     db = get_db()
-    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
-    correct_id = row['id']
-    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
-    user_bmr = bmr_row['bmr']
+    # retrieve the person_id to link user's BMR
+    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['person_id']
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE person_id = ?',
+    [correct_id]).fetchone()
+    # calculate the remaining nutrients needed based on users BMR
+    user_bmr = int(bmr_row['bmr'])
     remaining_carbs = (user_bmr * 0.5 / 4) - carbs
     remaining_fat = (user_bmr * 0.2 / 9) - fat
     remaining_protein = (user_bmr * 0.3 / 4) - protein
@@ -174,12 +178,6 @@ def meal_maker():
     if session.get('username') is None:
         return redirect("/login")
 
-    # set session variables
-    session['daily_cals'] = session.get('daily_cals', 0)
-    session['daily_fats'] = session.get('daily_fats', 0)
-    session['daily_protein'] = session.get('daily_protein', 0)
-    session['daily_carbs'] = session.get('daily_carbs', 0)
-
     breakfast_meals = maker_helper(BREAKFAST)
     lunch_meals = maker_helper(LUNCH)
     dinner_meals = maker_helper(DINNER)
@@ -192,9 +190,11 @@ def meal_maker():
 def maker_helper(foods: [dict]):
     premade_meals = []
     db = get_db()
-    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
-    correct_id = row['id']
-    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
+    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    print(row)
+    print('hello')
+    correct_id = row["person_id"]
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE person_id = ?', (correct_id,)).fetchone()
     user_bmr = int(bmr_row['bmr'])
     needed_cals = user_bmr/3
     attempts = 0
@@ -263,11 +263,15 @@ def added_meal():
     return: a view of the daily progress tag where the days progress '''
 
     # if there are no session values set yet, set initial values to 0
-    if not session.get('daily_cals'):
-        session['daily_cals'] = 0
-        session['daily_fats'] = 0
-        session['daily_protein'] = 0
-        session['daily_carbs'] = 0
+    db = get_db()
+    # get the current date to check if there is already a meal added for today
+    cur_date = datetime.datetime.now()
+    sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
+
+    personID_row = db.execute('SELECT person_id FROM account_info WHERE username=?', [session.get('username')])
+    personID = (personID_row.fetchone())["person_id"]
+    daily_table = db.execute('SELECT * FROM daily_nutrient WHERE day=? AND person_id=?',
+                             [sql_date, personID]).fetchone()
 
     # get forms data (updated by java) and if no value, default at 0
     cals = int(request.form['h_cals'])
@@ -277,15 +281,23 @@ def added_meal():
     print(f"Protein {protein}, Calories {cals}, Carbs {carbs}, Fats {fats}")
 
     print(f"cals = {cals}")
-
-    # set daily session variables
-    session['daily_cals'] += cals
-    session['daily_fats'] += fats
-    session['daily_protein'] += protein
-    session['daily_carbs'] += carbs
-
-    print(session['daily_cals'])
-
+    # check if a meal for the day has already been added, if not insert meal into table
+    if daily_table is None:
+        db.execute('INSERT INTO daily_nutrient (day, daily_cals, daily_fats, daily_protein, daily_carbs, person_id) VALUES (?,?,?,?,?,?)',
+                   [sql_date, cals, fats, protein, carbs, personID])
+        db.commit()
+    else:
+        cur_data_table = db.execute('SELECT daily_cals,daily_fats,daily_protein,daily_carbs FROM daily_nutrient WHERE day=? AND person_id=? ',
+                                    [sql_date, personID])
+        cur_data = cur_data_table.fetchone()
+        add_cals = cals + int(cur_data["daily_cals"])
+        add_fats = fats + int(cur_data["daily_fats"])
+        add_protein = protein + int(cur_data["daily_protein"])
+        add_carbs = carbs + int(cur_data["daily_carbs"])
+        db.execute('UPDATE daily_nutrient SET daily_cals =?, daily_fats =?, daily_protein=?,daily_carbs=? WHERE day=? AND person_id=?',
+                   [add_cals, add_fats, add_protein, add_carbs, sql_date,personID])
+        db.commit()
+    flash("meal was added")
     return redirect(url_for('progress') )
 
 
@@ -364,23 +376,35 @@ def logout():
 @app.route('/progress', methods=['GET'])
 def progress():
     """Display daily progress along with a macronutrient intake graph."""
-    generate_graph(
-        session.get('daily_cals'),
-        session.get('daily_fats'),
-        session.get('daily_carbs'),
-        session.get('daily_protein'),
-    )
+    # get the current date to retrieve the right daily info
+    cur_date = datetime.datetime.now()
+    sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
 
+    # initialize the db and retrieve the person_id to get their daily nutrient info
     db = get_db()
-    row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
-    correct_id = row['id']
-    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchone()
+    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['person_id']
+    daily_data = db.execute('SELECT * FROM daily_nutrient WHERE person_id=? AND day=?',
+                                [correct_id, sql_date]).fetchone()
+    if daily_data is None:
+        # check ig data for the day has been saved, if not set to 0
+        generate_graph(0,0,0,0)
+    else:
+        # create a graph using the retrieved values from the db for this current day
+        generate_graph(
+            int(daily_data['daily_cals']),
+            int(daily_data['daily_fats']),
+            int(daily_data['daily_carbs']),
+            int(daily_data['daily_protein']),
+        )
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE person_id = ?', [correct_id]).fetchone()
     user_bmr = int(bmr_row['bmr'])
     needed_protein = int((user_bmr * 0.3)/4)
     needed_carbs = int((user_bmr * 0.5)/4)
     needed_fats = int((user_bmr * 0.2) / 9)
     return render_template("progress.html", graph_url="/static/progress_chart.png", user_bmr=user_bmr,
-                           needed_protein=needed_protein, needed_fats=needed_fats, needed_carbs=needed_carbs)
+                           needed_protein=needed_protein, needed_fats=needed_fats, needed_carbs=needed_carbs,
+                           daily_data=daily_data)
 
 @app.route('/profile', methods=['GET'])
 def profile():
