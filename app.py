@@ -213,105 +213,91 @@ def maker_helper(foods: [dict], filter_input):
     else:
         needed_cals = (user_bmr / 3)
 
+    high_protein = []
+    high_carb = []
+    high_fat = []
+    low_calorie = []
+    vegetables = []
+
+    for food in foods:
+        if int(food['protein'].split('g')[0]) > 15:
+            high_protein.append(food)
+        if int(food['carbohydrates'].split('g')[0]) > 20:
+            high_carb.append(food)
+        if int(food['fats'].split('g')[0]) > 8:
+            high_fat.append(food)
+        if int(food['calories']) < 200:
+            low_calorie.append(food)
+        if bool(food['Vegetable']):
+            vegetables.append(food)
+
+    def get_item(food_list):
+        index = random.randint(0, len(food_list) - 1)
+        item = food_list[index]
+        return item
+
+
+
+    def create_meal(special_menu):
+        # store the total meal stats
+        meal = []
+        food_counts = {}
+        totals = {'cals': 0, 'protein': 0, 'carbs': 0, 'fats': 0}
+
+        def add_item(food_item, total_macros, food_map):
+            if food_item['name'] in food_map:
+                if food_map[food_item['name']] >= 2:
+                    return
+                else:
+                    food_map[food_item['name']] += 1
+                    meal[meal.index(food_item['name'])] = f"{food_map[food_item['name']]} {food_item['name']}"
+            else:
+                food_counts[food_item['name']] = 1
+
+            meal.append(food_item['name'])
+            total_macros['cals'] += int(food_item['cals'])
+            total_macros['fats'] += int(food_item['fats'].split('g')[0])
+            total_macros['carbs'] += int(food_item['carbohydrates'].split('g')[0])
+            total_macros['protein'] += int(food_item['protein'].split('g')[0])
+
+        def add_veggies(cur_meal):
+            if len(cur_meal) < 2:
+                cur_food = get_item(vegetables)
+                add_item(cur_food, totals, food_counts)
+        if not special_menu:
+            return
+
+        add_veggies(meal)
+        while totals['cals'] < needed_cals * .7:
+            special_food = get_item(special_menu)
+            add_item(special_food, totals, food_counts)
+        macros = [totals['cals'], totals['carbs'], totals['protein'], totals['fats']]
+        meal.append(macros)
+        premade_meals.append(meal)
+        return
+
     # while loop breaks when 6 successful meals are located or when 2500 tries yields less than 6
     attempts = 0
     while len(premade_meals) < 6 and attempts < 2500:
         attempts += 1
 
-        # store the total meal stats
-        meal = []
-        food_counts = {}
-        total_cals = 0
-        total_protein = 0
-        total_carbs = 0
-        total_fats = 0
-
-        high_protein = []
-        high_carb = []
-        high_fat = []
-        low_calorie = []
-        vegetables = []
-
-        for food in foods:
-            if food['protein'].split('g')[0] > 15:
-                high_protein.append(food)
-            if food['carbohydrates'].split('g')[0] > 20:
-                high_carb.append(food)
-            if food['fats'].split('g')[0] > 8:
-                high_fat.append(food)
-            if food['calories'] < 200:
-                low_calorie.append(food)
-            if bool(food['Vegetable']):
-                vegetables.append(food)
 
         # while there is still room in the meal for another item
-        while total_cals < needed_cals * .9:
-            if filter_input == 'high_protein':
-                if len(meal) < 2:
-                    index = random.randint(0, len(vegetables) - 1)
-                    veggie = vegetables[index]
-                    meal.append(veggie['name'])
-                    total_cals += int(veggie['cals'])
-                    total_fats += int(veggie['fats'].split('g')[0])
-                    total_carbs += int(veggie['carbohydrates'].split('g')[0])
-                    total_protein += int(veggie['protein'].split('g')[0])
-                else:
-
-            elif filter_input == 'high_carb':
-            elif filter_input == 'high_fat':
-            else:
-            # get a random index to go select a random food item
-            index = random.randint(0, len(foods) - 1)
-            item = foods[index]
-
-            # get numerical values of macros and other qualities
-            cals = int(item['calories'])
-            protein = int(item['protein'].split('g')[0])
-            carbs = int(item['carbohydrates'].split('g')[0])
-            fat = int(item['fats'].split('g')[0])
-            vegetable = bool(item['Vegetable'])
-
-            # condition checks that first item is a vegetable
-            while len(meal) < 1:
-                if not vegetable:
-                    break
-                else:
-                    meal.append(item['name'])
-                    total_cals += cals
-                    total_protein += protein
-                    total_fats += fat
-                    total_carbs += carbs
-                    break
-
-            # after the first food item, get meal item based on preference
 
 
-            if item['name'] in food_counts and food_counts[item['name']] >= 2:
-                continue
+        if filter_input == 'high_protein':
+            create_meal(high_protein)
 
-            # if the food matches the criteria, add the food to the meal
-            if total_cals + int(item['calories']) < needed_cals:
-                if item['name'] in food_counts:
-                    food_counts[item['name']] += 1
-                    meal[meal.index(item['name'])] = f"2 {item['name']}"
-                else:
-                    food_counts[item['name']] = 1
-                    meal.append(item['name'])
+        elif filter_input == 'high_carb':
+            create_meal(high_carb)
 
-                total_cals += cals
-                total_protein += protein
-                total_fats += fat
-                total_carbs += carbs
+        elif filter_input == 'high_fat':
+            create_meal(high_fat)
 
-                # if both are met, add the meal to the menu
-                if total_cals > needed_cals * .7:
-                    macros = [total_cals, total_carbs, total_protein, total_fats]
-                    meal.append(macros)
-                    premade_meals.append(meal)
-                    break
+        else:
+            create_meal(foods)
 
     return premade_meals
-
 
 @app.route('/create')
 def display_items():
