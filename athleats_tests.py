@@ -19,7 +19,8 @@ class AthleatsLoginTestCase(unittest.TestCase):
         fake_client = self.app.post('/register',
                                     data={'username': 'admin', 'password': '1234', 'email': 'admin@iwu.edu'})
         fake_survey = self.app.post('/survey',
-                                    data={'height': 73, 'weight': 180, 'age': 20, 'activity': 4, 'gender': 'Male'})
+                                    data={'feet': '6', 'inches': 1, 'weight': 180, 'age': 20, 'activity': 4, 'gender': 'Male'})
+
 
     def tearDown(self):
         # close the temporary database and disconnect from it
@@ -29,8 +30,8 @@ class AthleatsLoginTestCase(unittest.TestCase):
     def test_register(self):
         '''test the register method in app.py, which should lead to survey'''
         self.app.post('/register', data=dict(
-            username="hello",
-            password="hello",
+            username="admin",
+            password="1234",
             email="hello@gmail.com"
         ), follow_redirects = True)
         rv = self.app.get('/survey')
@@ -38,12 +39,20 @@ class AthleatsLoginTestCase(unittest.TestCase):
 
     def test_login(self):
         '''test the login method in app.py, which should redirect to home'''
+        # set session variable so bmr is referencable
+        with self.app.session_transaction() as session:
+            session['username'] = 'admin'
+        # take survey for user
+        self.app.post('/survey',
+                data={'height': 73, 'weight': 180, 'age': 20, 'activity': 4, 'gender': 'Male'})
+
+        # go to login page, now meal_helper can run with correct bmr
         self.app.post('/login', data=dict(
             username="admin",
             password="1234"
         ), follow_redirects = True)
         rv = self.app.get('/')
-        assert b'Welcome' in rv.data
+        assert b'Welcome, admin' in rv.data
 
 class AthleatsTestCase(unittest.TestCase):
     def setUp(self):
@@ -58,7 +67,8 @@ class AthleatsTestCase(unittest.TestCase):
             athleats.init_db()
 
         fake_client = self.app.post('/register', data={ 'username': 'admin', 'password': '1234', 'email': 'admin@iwu.edu'})
-        fake_survey = self.app.post('/survey', data={'height' : 73, 'weight' : 180, 'age' : 20, 'activity' : 4, 'gender' : 'Male' })
+        fake_survey = self.app.post('/survey', data={'feet': 6, 'inches': 1, 'weight' : 180, 'age' : 20, 'activity' : 4, 'gender' : 'Male' })
+        fake_graph = self.app.post('/generate_graph', data={'calories':2000, 'fat': 70, 'carbs': 250, 'protein': 160})
 
     def tearDown(self):
         # close the temporary database and disconnect from it
@@ -88,9 +98,35 @@ class AthleatsTestCase(unittest.TestCase):
         assert b'40' in rv.data
         assert b'42' in rv.data
 
-    '''
     def test_survey(self):
-        self.app.post()
-    '''
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+        response = self.app.post('/survey', data={
+            'feet': 6, 'inches': 1,
+            'weight': 180, 'age': 20,
+            'activity': 4, 'gender': 'Male'
+        }, follow_redirects=True)
+        print(response.data)
+        assert b'Welcome' in response.data
 
+    def test_generate_donut_graph(self):
+        with athleats.app.app_context():
+            # Log in the test user
+            with self.app.session_transaction() as sess:
+                sess['username'] = 'admin'
 
+            # Set up a known BMR in the database for the user
+            db = athleats.get_db()
+            user_id = db.execute('SELECT id FROM account_info WHERE username = ?', ('admin',)).fetchone()['id']
+            db.execute('INSERT INTO survey_info (user_id, bmr) VALUES (?, ?)', (user_id, 2500))
+            db.commit()
+
+            # Call the donut graph generator with sample values
+            self.app.post('/generate_graph', data={'calories': 2000, 'fat': 70, 'carbs': 250, 'protein': 160})
+
+            # Check if the file was created
+            graph_path = os.path.join('static', 'progress_chart.png')
+            self.assertTrue(os.path.exists(graph_path), "Donut graph image was not generated.")
+
+            # Clean up the image file after the test
+            if os.path.exists(graph_path):
+                os.remove(graph_path)

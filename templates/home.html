@@ -4,6 +4,18 @@
     <h1>Welcome, {{ username }}!</h1>
     <a href="/logout">logout</a>
 </div>
+<div>
+    <form method="GET" action="{{ url_for('meal_maker') }}">
+        <select name="food_filter" id="filter" class="form-select d-inline">
+            <option value="">Default</option>
+            <option value="high_protein">High Protein</option>
+            <option value="high_carb">High Carb</option>
+            <option value="high_fat">High Fat</option>
+            <option value="snack">Snack</option>
+        </select>
+        <button class="btn btn-primary">Apply</button>
+    </form>
+</div>
 <div class="container">
     <h1>Breakfast</h1>
     <div class="row">
@@ -24,6 +36,13 @@
                         <li>Protein: {{ meal[-1][2] }}g</li>
                         <li>Fats: {{ meal[-1][3] }}g</li>
                     </ul>
+                    <form method="POST" action="{{ url_for('added_meal') }}">
+                        <input type="hidden" name="h_cals" value="{{ meal[-1][0] }}">
+                        <input type="hidden" name="h_carbs" value="{{ meal[-1][1] }}">
+                        <input type="hidden" name="h_protein" value="{{ meal[-1][2] }}">
+                        <input type="hidden" name="h_fats" value="{{ meal[-1][3] }}">
+                        <button type="submit" class="btn btn-primary mt-2">Add meal</button>
+                    </form>
                 </div>
             </div>
         {% endfor %}
@@ -49,6 +68,13 @@
                         <li>Protein: {{ meal[-1][2] }}g</li>
                         <li>Fats: {{ meal[-1][3] }}g</li>
                     </ul>
+                    <form method="POST" action="{{ url_for('added_meal') }}">
+                        <input type="hidden" name="h_cals" value="{{ meal[-1][0] }}">
+                        <input type="hidden" name="h_carbs" value="{{ meal[-1][1] }}">
+                        <input type="hidden" name="h_protein" value="{{ meal[-1][2] }}">
+                        <input type="hidden" name="h_fats" value="{{ meal[-1][3] }}">
+                        <button type="submit" class="btn btn-primary mt-2">Add meal</button>
+                    </form>
                 </div>
             </div>
         {% endfor %}
@@ -74,6 +100,13 @@
                         <li>Protein: {{ meal[-1][2] }}g</li>
                         <li>Fats: {{ meal[-1][3] }}g</li>
                     </ul>
+                    <form method="POST" action="{{ url_for('added_meal') }}">
+                        <input type="hidden" name="h_cals" value="{{ meal[-1][0] }}">
+                        <input type="hidden" name="h_carbs" value="{{ meal[-1][1] }}">
+                        <input type="hidden" name="h_protein" value="{{ meal[-1][2] }}">
+                        <input type="hidden" name="h_fats" value="{{ meal[-1][3] }}">
+                        <button type="submit" class="btn btn-primary mt-2">Add meal</button>
+                    </form>
                 </div>
             </div>
         {% endfor %}
