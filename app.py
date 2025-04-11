@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import os
 import time
 import random
+from datetime import date, timedelta
 
 app = Flask(__name__)
 
@@ -506,4 +507,10 @@ def progress():
 
 @app.route('/profile', methods=['GET'])
 def profile():
-    return render_template('profile.html', username=session.get('username'))
+    # Example: pretend these are performance results for the current month
+    calendar_data = {
+        "2025-04-09": "red",
+        "2025-04-10": "green",
+        "2025-04-11": "yellow",
+    }
+    return render_template('profile.html', username=session.get('username'), calendar_data=calendar_data)
