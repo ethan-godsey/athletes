@@ -220,7 +220,8 @@ def maker_helper(foods: [dict], filter_input):
     vegetables = []
 
     for food in foods:
-        if int(food['protein'].split('g')[0]) > 15:
+        protein = int(food['protein'].split('g')[0])
+        if protein > 0 and ((protein * 4) / int(food['calories'])) * 100 > 25:
             high_protein.append(food)
         if int(food['carbohydrates'].split('g')[0]) > 20:
             high_carb.append(food)
@@ -228,9 +229,9 @@ def maker_helper(foods: [dict], filter_input):
             high_fat.append(food)
         if int(food['calories']) < 200:
             low_calorie.append(food)
-        if bool(food['Vegetable']):
+        if bool(food['Vegetable']) and int(food['calories']) < 220:
             vegetables.append(food)
-
+    print(high_protein)
     def get_item(food_list):
         index = random.randint(0, len(food_list) - 1)
         item = food_list[index]
@@ -245,25 +246,33 @@ def maker_helper(foods: [dict], filter_input):
         totals = {'cals': 0, 'protein': 0, 'carbs': 0, 'fats': 0}
 
         def add_item(food_item, total_macros, food_map):
-            if food_item['name'] in food_map:
-                if food_map[food_item['name']] >= 2:
+            name = food_item['name']
+            if name in food_map:
+                if food_map[name] == 2:
                     return
-                else:
-                    food_map[food_item['name']] += 1
-                    meal[meal.index(food_item['name'])] = f"{food_map[food_item['name']]} {food_item['name']}"
-            else:
-                food_counts[food_item['name']] = 1
+                elif food_map[name] == 1:
+                    food_map[name] += 1
+                    index = meal.index(name)
+                    meal[index] = f"{name} x2"
+                    total_macros['cals'] += int(food_item['calories'])
+                    total_macros['fats'] += int(food_item['fats'].split('g')[0])
+                    total_macros['carbs'] += int(food_item['carbohydrates'].split('g')[0])
+                    total_macros['protein'] += int(food_item['protein'].split('g')[0])
 
-            meal.append(food_item['name'])
-            total_macros['cals'] += int(food_item['cals'])
-            total_macros['fats'] += int(food_item['fats'].split('g')[0])
-            total_macros['carbs'] += int(food_item['carbohydrates'].split('g')[0])
-            total_macros['protein'] += int(food_item['protein'].split('g')[0])
+            # Add item to the meal, display count only if greater than 1
+            else:
+                food_map[name] = 1
+                meal.append(name)
+                total_macros['cals'] += int(food_item['calories'])
+                total_macros['fats'] += int(food_item['fats'].split('g')[0])
+                total_macros['carbs'] += int(food_item['carbohydrates'].split('g')[0])
+                total_macros['protein'] += int(food_item['protein'].split('g')[0])
 
         def add_veggies(cur_meal):
             if len(cur_meal) < 2:
                 cur_food = get_item(vegetables)
                 add_item(cur_food, totals, food_counts)
+
         if not special_menu:
             return
 
@@ -280,10 +289,6 @@ def maker_helper(foods: [dict], filter_input):
     attempts = 0
     while len(premade_meals) < 6 and attempts < 2500:
         attempts += 1
-
-
-        # while there is still room in the meal for another item
-
 
         if filter_input == 'high_protein':
             create_meal(high_protein)
