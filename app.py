@@ -99,7 +99,7 @@ def survey():
     if request.method == 'POST':
         try:
             # gather inputted info
-            height = int(request.form['height'])
+            height = (int(request.form['feet']) * 12) + int(request.form['inches'])
             weight = int(request.form['weight'])
             age = int(request.form['age'])
             activity = int(request.form['activity'])
@@ -184,50 +184,161 @@ def meal_maker():
     session['daily_protein'] = session.get('daily_protein', 0)
     session['daily_carbs'] = session.get('daily_carbs', 0)
 
-    breakfast_meals = maker_helper(BREAKFAST)
-    lunch_meals = maker_helper(LUNCH)
-    dinner_meals = maker_helper(DINNER)
+    filter_input = request.args.get('food_filter', '')
+
+    breakfast_meals = maker_helper(BREAKFAST, filter_input)
+    lunch_meals = maker_helper(LUNCH, filter_input)
+    dinner_meals = maker_helper(DINNER, filter_input)
 
     # load in the menus with scraped data from sodexo
     return render_template('home.html', breakfast=breakfast_meals, lunch=lunch_meals, dinner=dinner_meals,
-                           username=session.get('username'))
+                           username=session.get('username'), filter_input=filter_input)
 
+'''func: maker_helper: the main algorithm that creates meals based of Sodexo availability
+param: foods: the menu for one of the meals a day
+param: filter_input: the user's desire for more of a specific macro'''
+def maker_helper(foods: [dict], filter_input):
 
-def maker_helper(foods: [dict]):
+    # initialize list to store meal items
     premade_meals = []
+
+    # get bmr of user to relate meals to individual
     db = get_db()
     row = db.execute('SELECT id FROM account_info WHERE username = ?', (session['username'],)).fetchall()[0]
     correct_id = row['id']
     bmr_row = db.execute('SELECT bmr FROM survey_info WHERE user_id = ?', (correct_id,)).fetchall()[0]
     user_bmr = int(bmr_row['bmr'])
-    needed_cals = user_bmr / 3
-    attempts = 0
-    while len(premade_meals) < 9 and attempts < 250:
-        attempts += 1
-        meal = []
-        total_cals = 0
-        total_protein = 0
-        total_carbs = 0
-        total_fats = 0
-        count = 0
-        while total_cals < user_bmr:
-            count += 1
-            index = random.randint(0, len(foods) - 1)
-            if total_cals + int(foods[index]['calories']) < needed_cals:
-                meal.append(foods[index]['name'])
-                total_cals += int(foods[index]['calories'])
-                total_protein += int(foods[index]['protein'].split('g')[0])
-                total_carbs += int(foods[index]['carbohydrates'].split('g')[0])
-                total_fats += int(foods[index]['fats'].split('g')[0])
-                if total_cals > needed_cals * .8 and total_protein > 60:
-                    macros = [total_cals, total_carbs, total_protein, total_fats]
-                    meal.append(macros)
-                    premade_meals.append(meal)
-                    break
-            if count > len(foods) - 2:
-                break
-    return premade_meals
 
+    # switch caloric goal if user wants a snack
+    if filter_input == 'snack':
+        needed_cals = (user_bmr / 3) / 2
+    else:
+        needed_cals = (user_bmr / 3)
+
+    # store lists that will categorize food to pull from later
+    high_protein = []
+    high_carb = []
+    high_fat = []
+    low_calorie = []
+    vegetables = []
+
+    # categorize the food in the main list
+    for food in foods:
+        calories = int(food['calories'])
+        protein = int(food['protein'].split('g')[0])
+        carbs = int(food['carbohydrates'].split('g')[0])
+        fats = int(food['fats'].split('g')[0])
+
+        # for example if a food is more than 25% protein by calorie, put it in the high_protein list
+        if protein > 0 and ((protein * 4) / calories ) * 100 > 25:
+            high_protein.append(food)
+        if carbs > 0 and ((carbs * 4)/ calories) * 100 > 25:
+            high_carb.append(food)
+        if  fats > 0 and ((fats * 9) /calories) * 100 > 25:
+            high_fat.append(food)
+        if int(food['calories']) < 200:
+            low_calorie.append(food)
+        if bool(food['Vegetable']) and int(food['calories']) < 220:
+            vegetables.append(food)
+
+    '''func: get_item: retrieves a random item from a list
+    param: food_list: the list to choose an item from'''
+    def get_item(food_list):
+        # get some item from a list and return it
+        index = random.randint(0, len(food_list) - 1)
+        item = food_list[index]
+        return item
+
+    '''func: create_meal: makes a meal out of the foods it is provided
+    param: special_menu: the menu that is given to the function to make a meal out of'''
+    def create_meal(special_menu):
+        # store the total meal stats
+        meal = []
+        food_counts = {}
+        totals = {'cals': 0, 'protein': 0, 'carbs': 0, 'fats': 0}
+
+        '''func: add_item: adds an item to the meal if it is the right fit
+        param: food_item: the food that might be added
+        param: total_macros: a dictionary storing the whole meal's macros so far
+        param: food_map: a dictionary that tracks for repeats'''
+        def add_item(food_item, total_macros, food_map):
+            # get the name to see if it is a repeat item
+            name = food_item['name']
+            if name in food_map:
+
+                # if the item has been suggested twice, don't suggest it a third time
+                if food_map[name] == 2:
+                    return
+
+                # otherwise if it's in one time, update the map
+                elif food_map[name] == 1:
+                    food_map[name] += 1
+                    index = meal.index(name)
+
+                    # make the meal say 2 of the item instead of appending it twice
+                    meal[index] = f"{name} x2"
+
+                    # still account for the macros though
+                    total_macros['cals'] += int(food_item['calories'])
+                    total_macros['fats'] += int(food_item['fats'].split('g')[0])
+                    total_macros['carbs'] += int(food_item['carbohydrates'].split('g')[0])
+                    total_macros['protein'] += int(food_item['protein'].split('g')[0])
+
+            # Add item to the meal, display count only if greater than 1
+            else:
+                food_map[name] = 1
+                meal.append(name)
+                total_macros['cals'] += int(food_item['calories'])
+                total_macros['fats'] += int(food_item['fats'].split('g')[0])
+                total_macros['carbs'] += int(food_item['carbohydrates'].split('g')[0])
+                total_macros['protein'] += int(food_item['protein'].split('g')[0])
+
+        '''func: add_veggies: adds 2 vegetables to the meal regardless
+        param: cur_meal: the empty meal that the vegetables are first added to'''
+        def add_veggies(cur_meal):
+            # make the first 2 meal items fruits or vegetables
+            if len(cur_meal) < 2:
+                cur_food = get_item(vegetables)
+                add_item(cur_food, totals, food_counts)
+
+        # if invalid filter request, don't run the create_meal helper
+        if not special_menu:
+            return
+
+        # always add vegetables to each meal
+        add_veggies(meal)
+
+        # for the rest of the calories
+        while totals['cals'] < needed_cals * .7:
+
+            # get and add items with helpers
+            special_food = get_item(special_menu)
+            add_item(special_food, totals, food_counts)
+
+        # once the meal is complete, add the macros to display under
+        macros = [totals['cals'], totals['carbs'], totals['protein'], totals['fats']]
+        meal.append(macros)
+
+        # add meal to the catalog
+        premade_meals.append(meal)
+        return
+
+    # while loop breaks when 6 successful meals are located or when 250 tries yields less than 6
+    attempts = 0
+    while len(premade_meals) < 6 and attempts < 250:
+        attempts += 1
+
+        # based on filter input, create a meal with a specific menu
+        if filter_input == 'high_protein':
+            create_meal(high_protein)
+        elif filter_input == 'high_carb':
+            create_meal(high_carb)
+        elif filter_input == 'high_fat':
+            create_meal(high_fat)
+        else:
+            create_meal(foods)
+    # finally, return the meal catalog to display on homepage
+    return premade_meals
 
 @app.route('/create')
 def display_items():

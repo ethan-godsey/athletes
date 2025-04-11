@@ -54,14 +54,15 @@ for section in sections:
 
             # get meal offered attribute to check when it is available
             meal = food.get("meal").upper()
-
+            print(food)
             # get important information for app (I can get more if needed)
             food_dict = {
                 "name": food.get("formalName"),
                 "calories": food.get("calories"),
                 "protein": food.get("protein"),
                 "carbohydrates": food.get("carbohydrates"),
-                "fats": food.get('fat')
+                "fats": food.get('fat'),
+                "Vegetable": food.get('isPlantBased')
             }
 
             # organize data into 3 lists depending on meal
