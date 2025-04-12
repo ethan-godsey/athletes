@@ -6,7 +6,7 @@ from sqlite3 import dbapi2 as sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
 import matplotlib
 
-matplotlib.use('Agg')  # for apple computers to generate a graph
+matplotlib.use('Agg')  # for Apple computers to generate a graph
 import matplotlib.pyplot as plt
 import os
 import time
@@ -195,10 +195,11 @@ def meal_maker():
     return render_template('home.html', breakfast=breakfast_meals, lunch=lunch_meals, dinner=dinner_meals,
                            username=session.get('username'), filter_input=filter_input)
 
-'''func: maker_helper: the main algorithm that creates meals based of Sodexo availability
-param: foods: the menu for one of the meals a day
-param: filter_input: the user's desire for more of a specific macro'''
+
 def maker_helper(foods: [dict], filter_input):
+    '''func: maker_helper: the main algorithm that creates meals based of Sodexo availability
+    param: foods: the menu for one of the meals a day
+    param: filter_input: the user's desire for more of a specific macro'''
 
     # initialize list to store meal items
     premade_meals = []
@@ -242,27 +243,27 @@ def maker_helper(foods: [dict], filter_input):
         if bool(food['Vegetable']) and int(food['calories']) < 220:
             vegetables.append(food)
 
-    '''func: get_item: retrieves a random item from a list
-    param: food_list: the list to choose an item from'''
     def get_item(food_list):
+        '''func: get_item: retrieves a random item from a list
+        param: food_list: the list to choose an item from'''
         # get some item from a list and return it
         index = random.randint(0, len(food_list) - 1)
         item = food_list[index]
         return item
 
-    '''func: create_meal: makes a meal out of the foods it is provided
-    param: special_menu: the menu that is given to the function to make a meal out of'''
     def create_meal(special_menu):
+        '''func: create_meal: makes a meal out of the foods it is provided
+        param: special_menu: the menu that is given to the function to make a meal out of'''
         # store the total meal stats
         meal = []
         food_counts = {}
         totals = {'cals': 0, 'protein': 0, 'carbs': 0, 'fats': 0}
 
-        '''func: add_item: adds an item to the meal if it is the right fit
-        param: food_item: the food that might be added
-        param: total_macros: a dictionary storing the whole meal's macros so far
-        param: food_map: a dictionary that tracks for repeats'''
         def add_item(food_item, total_macros, food_map):
+            '''func: add_item: adds an item to the meal if it is the right fit
+            param: food_item: the food that might be added
+            param: total_macros: a dictionary storing the whole meal's macros so far
+            param: food_map: a dictionary that tracks for repeats'''
             # get the name to see if it is a repeat item
             name = food_item['name']
             if name in food_map:
@@ -294,9 +295,9 @@ def maker_helper(foods: [dict], filter_input):
                 total_macros['carbs'] += int(food_item['carbohydrates'].split('g')[0])
                 total_macros['protein'] += int(food_item['protein'].split('g')[0])
 
-        '''func: add_veggies: adds 2 vegetables to the meal regardless
-        param: cur_meal: the empty meal that the vegetables are first added to'''
         def add_veggies(cur_meal):
+            '''func: add_veggies: adds 2 vegetables to the meal regardless
+            param: cur_meal: the empty meal that the vegetables are first added to'''
             # make the first 2 meal items fruits or vegetables
             if len(cur_meal) < 2:
                 cur_food = get_item(vegetables)

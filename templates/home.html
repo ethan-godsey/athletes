@@ -4,7 +4,7 @@
     <h1>Welcome, {{ username }}!</h1>
     <a href="/logout">logout</a>
 </div>
-<div>
+<div class = "col-1">
     <form method="GET" action="{{ url_for('meal_maker') }}">
         <select name="food_filter" id="filter" class="form-select d-inline">
             <option value="">Default</option>
