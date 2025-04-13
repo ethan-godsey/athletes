@@ -172,7 +172,7 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
 BREAKFAST = get_breakfast()
 LUNCH = get_lunch()
 DINNER = get_dinner()
-
+print(BREAKFAST)
 
 @app.route('/')
 def meal_maker():
@@ -196,15 +196,18 @@ def meal_maker():
 param: foods: the menu for one of the meals a day
 param: filter_input: the user's desire for more of a specific macro'''
 def maker_helper(foods: [dict], filter_input):
+    # check user is logged in
+    if session.get('username') is None:
+        return redirect(url_for('login'))
 
     # initialize list to store meal items
     premade_meals = []
 
     # get bmr of user to relate meals to individual
     db = get_db()
-    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', [session['username']]).fetchone()
     correct_id = row["person_id"]
-    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE person_id = ?', (correct_id,)).fetchone()
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE person_id = ?', [correct_id]).fetchone()
     user_bmr = int(bmr_row['bmr'])
 
     # switch caloric goal if user wants a snack
