@@ -54,7 +54,6 @@ for section in sections:
 
             # get meal offered attribute to check when it is available
             meal = food.get("meal").upper()
-            print(food)
             # get important information for app (I can get more if needed)
             food_dict = {
                 "name": food.get("formalName"),

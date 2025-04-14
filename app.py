@@ -507,10 +507,30 @@ def progress():
 
 @app.route('/profile', methods=['GET'])
 def profile():
-    # Example: pretend these are performance results for the current month
+    #pretend these are performance results for the current month
+    current_date = date.today()
+    #cast, split at hyphen, then index to month
+    current_month = str(current_date).split('-')[1]
+    print(current_month)
+    month_dict = {
+        "01": 31,
+        "02": 28,
+        "03": 31,
+        "04": 30,
+        "05": 31,
+        "06": 30,
+        "07": 31,
+        "08": 31,
+        "09": 30,
+        "10": 31,
+        "11": 30,
+        "12": 31
+    }
+    month_days = month_dict[current_month]
     calendar_data = {
         "2025-04-09": "red",
         "2025-04-10": "green",
         "2025-04-11": "yellow",
     }
-    return render_template('profile.html', username=session.get('username'), calendar_data=calendar_data)
+    return render_template('profile.html', username=session.get('username'),
+                           calendar_data=calendar_data, month_days=month_days)

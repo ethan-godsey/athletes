@@ -36,13 +36,9 @@
     <div class="text-left mt-3 px-3">
         <h5>April 2025</h5>
         <div class="calendar">
-            {% set first_day = 1 %}
-            {% set last_day = 30 %}
             {# {% set weekday_start = 2 %} if you want blank days#}
-
-
             {# days of month, dots on days in given dict #}
-            {% for day in range(first_day, last_day + 1) %}
+            {% for day in range(1, month_days + 1) %}
                 {% set day_str = "2025-04-" + ("%02d" % day) %}
                 <div class="calendar-day">
                     {{ day }}
