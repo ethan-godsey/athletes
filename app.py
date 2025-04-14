@@ -194,15 +194,12 @@ def meal_maker():
 
 
 def maker_helper(foods: [dict], filter_input):
-<<<<<<< HEAD
     '''func: maker_helper: the main algorithm that creates meals based of Sodexo availability
     param: foods: the menu for one of the meals a day
     param: filter_input: the user's desire for more of a specific macro'''
-=======
     # check user is logged in
     if session.get('username') is None:
         return redirect(url_for('login'))
->>>>>>> 40ef0a3b243631bf65a9a5dd8f6942ff625e6542
 
     # initialize list to store meal items
     premade_meals = []
