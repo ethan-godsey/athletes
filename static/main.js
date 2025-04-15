@@ -21,8 +21,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const carbs = parseInt(foodItem.querySelector('.carbs').innerHTML);
             const protein = parseInt(foodItem.querySelector('.protein').innerHTML);
             let num_selected = parseInt(numSelected.innerHTML);
-            num_selected += 1;
-            numSelected.innerHTML = num_selected;
+            numSelected.innerHTML = num_selected + 1;
 
             total_calories += cals;
             total_protein += protein;

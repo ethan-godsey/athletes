@@ -415,7 +415,7 @@ def added_meal():
                    [add_cals, add_fats, add_protein, add_carbs, sql_date,personID])
         db.commit()
     flash("meal was added")
-    return redirect(url_for('progress') )
+    return redirect(url_for('progress'))
 
 
 @app.route('/login', methods=['POST', 'GET'])
