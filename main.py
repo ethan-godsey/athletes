@@ -37,7 +37,7 @@ if menu_data:
     print("Menu found")
     # used to find the structure of the json object for request
     menu_object = json.dumps(menu_data)
-    #print(menu_object)
+    # print(menu_object)
 
 # long indexing through the nested dictionaries and lists of the JSON object to get to the lunch and dinner menus!
 sections = menu_data["composition"]["subject"]["regions"][1]["fragments"][0]["content"]["main"]['sections']

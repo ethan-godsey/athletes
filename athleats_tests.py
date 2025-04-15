@@ -116,8 +116,8 @@ class AthleatsTestCase(unittest.TestCase):
 
             # Set up a known BMR in the database for the user
             db = athleats.get_db()
-            user_id = db.execute('SELECT id FROM account_info WHERE username = ?', ('admin',)).fetchone()['id']
-            db.execute('INSERT INTO survey_info (user_id, bmr) VALUES (?, ?)', (user_id, 2500))
+            user_id = db.execute('SELECT person_id FROM account_info WHERE username = ?', ('admin',)).fetchone()['person_id']
+            db.execute('INSERT INTO survey_info (person_id, bmr) VALUES (?, ?)', (user_id, 2500))
             db.commit()
 
             # Call the donut graph generator with sample values

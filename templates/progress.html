@@ -7,27 +7,27 @@
     <h3>Daily Macronutrient Intake</h3>
     <img src="{{ graph_url }}" alt="Caloric/Macro Intake Chart" class="img-fluid">
 
-    <p>Calories: {{ session.get('daily_cals', 0) }} / {{ user_bmr }} daily calories
+    <p>Calories: {{ daily_data.daily_cals }} / {{ user_bmr }} daily calories
         <div class="progress">
-            <div class="progress-bar" role="progressbar" style="width: {{ (session.get('daily_cals', 0) / user_bmr) * 100 }}%;" aria-valuenow="{{ session.get('daily_cals', 0) }}" aria-valuemin="0" aria-valuemax="{{ user_bmr }}"></div>
+            <div class="progress-bar" role="progressbar" style="width: {{ (daily_data.daily_cals / user_bmr) * 100 }}%;" aria-valuenow="{{ daily_data.daily_cals }}" aria-valuemin="0" aria-valuemax="{{ user_bmr }}"></div>
         </div>
     </p>
 
-    <p>Carbs: {{ session.get('daily_carbs', 0) }} / {{ needed_carbs }}g daily carbs
+    <p>Carbs: {{ daily_data.daily_carbs }} / {{ needed_carbs }}g daily carbs
         <div class="progress">
-            <div class="progress-bar" role="progressbar" style="width: {{ (session.get('daily_carbs', 0) / needed_carbs) * 100 }}%;" aria-valuenow="{{ session.get('daily_carbs', 0) }}" aria-valuemin="0" aria-valuemax="{{ needed_carbs }}"></div>
+            <div class="progress-bar" role="progressbar" style="width: {{ (daily_data.daily_carbs / needed_carbs) * 100 }}%;" aria-valuenow="{{ daily_data.daily_carbs }}" aria-valuemin="0" aria-valuemax="{{ needed_carbs }}"></div>
         </div>
     </p>
 
-    <p>Fats: {{ session.get('daily_fats', 0) }} / {{ needed_fats }}g daily fats
+    <p>Fats: {{ daily_data.daily_fats }} / {{ needed_fats }}g daily fats
         <div class="progress">
-            <div class="progress-bar" role="progressbar" style="width: {{ (session.get('daily_fats', 0) / needed_fats) * 100 }}%;" aria-valuenow="{{ session.get('daily_fats', 0) }}" aria-valuemin="0" aria-valuemax="{{ needed_fats }}"></div>
+            <div class="progress-bar" role="progressbar" style="width: {{ (daily_data.daily_fats / needed_fats) * 100 }}%;" aria-valuenow="{{ daily_data.daily_fats }}" aria-valuemin="0" aria-valuemax="{{ needed_fats }}"></div>
         </div>
     </p>
 
-    <p>Protein: {{ session.get('daily_protein', 0) }} / {{ needed_protein }}g daily protein
+    <p>Protein: {{ daily_data.daily_protein }} / {{ needed_protein }}g daily protein
         <div class="progress">
-            <div class="progress-bar" role="progressbar" style="width: {{ (session.get('daily_protein', 0) / needed_protein) * 100 }}%;" aria-valuenow="{{ session.get('daily_protein', 0) }}" aria-valuemin="0" aria-valuemax="{{ needed_protein }}"></div>
+            <div class="progress-bar" role="progressbar" style="width: {{ (daily_data.daily_protein / needed_protein) * 100 }}%;" aria-valuenow="{{ daily_data.daily_protein }}" aria-valuemin="0" aria-valuemax="{{ needed_protein }}"></div>
         </div>
     </p>
 </div>
