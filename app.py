@@ -172,7 +172,6 @@ def generate_graph(calories: int, fat: int, carbs: int, protein: int):
 BREAKFAST = get_breakfast()
 LUNCH = get_lunch()
 DINNER = get_dinner()
-print(BREAKFAST)
 
 @app.route('/')
 def meal_maker():
@@ -493,7 +492,6 @@ def logout():
     flash('You were logged out')
     return redirect(url_for('login'))
 
-
 @app.route('/progress', methods=['GET'])
 def progress():
     """Display daily progress along with a macronutrient intake graph."""
@@ -510,6 +508,10 @@ def progress():
     if daily_data is None:
         # check ig data for the day has been saved, if not set to 0
         generate_graph(0,0,0,0)
+        daily_data = {'daily_cals':0,
+                      'daily_fats':0,
+                      'daily_carbs':0,
+                      'daily_protein':0}
     else:
         # create a graph using the retrieved values from the db for this current day
         generate_graph(
