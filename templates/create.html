@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {% block body %}
 
-<h1>Create a meal</h1>
+<h1>Create a {{ meal_type }} meal</h1>
 <div class="container">
     <div class="row">
         <div class="col-6">
@@ -13,7 +13,7 @@
             <button class="deleter btn btn-sm btn-danger d-inline-block">
                 -
             </button>
-            <h3 class="d-inline"><strong>{{ food.name }}</strong></h3>
+            <h3 class="name d-inline"><strong>{{ food.name }}</strong></h3>
             <h5 class="num_selected d-grid">0</h5>
             <ul>
                 <li class="calories"> {{ food.calories }}cal </li>
@@ -30,6 +30,8 @@
         <h5 id="total_carbohydrates">Total grams Carbohydrates: 0</h5>
         <h5 id="total_fats">Total grams Fats: 0</h5>
         <form id = "super_recognizable_form" action="{{ url_for('added_meal') }}" method="post">
+            <input type="hidden" id="meal_type" name="meal_type" value = {{ meal_type }}>
+            <input type="hidden" id="foods_selected" name="foods_selected">
             <input type="hidden" id="h_cals" name="h_cals" value="0">
             <input type="hidden" id="h_protein" name="h_protein"value="0">
             <input type="hidden" id="h_carbs" name="h_carbs" value="0">

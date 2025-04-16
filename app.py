@@ -12,6 +12,7 @@ import os
 import time
 import random
 import datetime
+import json
 from datetime import date, timedelta
 
 app = Flask(__name__)
@@ -349,20 +350,20 @@ def display_items():
     if len(BREAKFAST) > 0:
         # after 3pm show dinner
         if get_time() >= 15:
-            return render_template('create.html', meal=DINNER)
+            return render_template('create.html', meal=DINNER, meal_type = "dinner")
         # between 9am and 3pm, show lunch
         elif get_time() < 15 and get_time() > 9:
-            return render_template("create.html", meal=LUNCH)
+            return render_template("create.html", meal=LUNCH, meal_type = "lunch")
         # before 9am, show breakfast
         elif get_time() <= 9:
-            return render_template('create.html', meal=BREAKFAST)
+            return render_template('create.html', meal=BREAKFAST, meal_type = "breakfast")
     else:
         # before 1pm, show brunch
         if get_time() < 13:
-            return render_template("create.html", meal=LUNCH)
+            return render_template("create.html", meal=LUNCH, meal_type = "breakfast")
         # after 1pm show weekend dinner
         elif get_time() >= 13:
-            return render_template('create.html', meal=DINNER)
+            return render_template('create.html', meal=DINNER, meal_type = "dinner")
 
 def get_time():
     '''func: get_time: helper method that uses time library to get local time
@@ -390,13 +391,26 @@ def added_meal():
     daily_table = db.execute('SELECT * FROM daily_nutrient WHERE day=? AND person_id=?',
                              [sql_date, personID]).fetchone()
 
-    # get forms data (updated by java) and if no value, default at 0
-    foods = request.form.getlist("foods")
+    # from the home page add meal, foods is already a list
+    if 'foods' in request.form:
+        foods = request.form.getlist("foods")
+
+    # from the create form, I need to pass the java string to be a list with loads
+    elif 'foods_selected' in request.form:
+        food_str = request.form['foods_selected']
+        # converts the stringify object (string) back into a list as used in main.py
+        foods = json.loads(food_str)
+    else:
+        foods = []
+
+    print(foods)
+
     cals = int(request.form['h_cals'])
     carbs = int(request.form['h_carbs'])
     fats = int(request.form['h_fats'])
     protein = int(request.form['h_protein'])
     meal_type = request.form["meal_type"]
+
 
     if meal_type == "breakfast":
         meal_to_add = BREAKFAST
@@ -404,6 +418,7 @@ def added_meal():
         meal_to_add = LUNCH
     else:
         meal_to_add = DINNER
+
 
     foods_to_db(meal_to_add, foods)
 
@@ -433,7 +448,11 @@ def foods_to_db(meal_of_day, foods):
     personID_row = db.execute('SELECT person_id FROM account_info WHERE username=?', [session.get('username')])
     personID = (personID_row.fetchone())["person_id"]
 
-    for food in foods[:-1]:
+    # home page is returning last element with nutritional information, which won't be added to db
+    if type(foods[-1]) == list():
+        foods = foods[:-1]
+
+    for food in foods:
         repetitions = 1
 
         if "x2" in food:
