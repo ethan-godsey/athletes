@@ -391,13 +391,22 @@ def added_meal():
                              [sql_date, personID]).fetchone()
 
     # get forms data (updated by java) and if no value, default at 0
+    foods = request.form.getlist("foods")
     cals = int(request.form['h_cals'])
     carbs = int(request.form['h_carbs'])
     fats = int(request.form['h_fats'])
     protein = int(request.form['h_protein'])
-    print(f"Protein {protein}, Calories {cals}, Carbs {carbs}, Fats {fats}")
+    meal_type = request.form["meal_type"]
 
-    print(f"cals = {cals}")
+    if meal_type == "breakfast":
+        meal_to_add = BREAKFAST
+    elif meal_type == 'lunch':
+        meal_to_add = LUNCH
+    else:
+        meal_to_add = DINNER
+
+    foods_to_db(meal_to_add, foods)
+
     # check if a meal for the day has already been added, if not insert meal into table
     if daily_table is None:
         db.execute('INSERT INTO daily_nutrient (day, daily_cals, daily_fats, daily_protein, daily_carbs, person_id) VALUES (?,?,?,?,?,?)',
@@ -417,6 +426,40 @@ def added_meal():
     flash("meal was added")
     return redirect(url_for('progress'))
 
+def foods_to_db(meal_of_day, foods):
+    db = get_db()
+    cur_date = datetime.datetime.now()
+    sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
+    personID_row = db.execute('SELECT person_id FROM account_info WHERE username=?', [session.get('username')])
+    personID = (personID_row.fetchone())["person_id"]
+
+    for food in foods[:-1]:
+        repetitions = 1
+
+        if "x2" in food:
+            food = food.split("x2")[0].strip()
+            repetitions = 2
+
+        correct_item = None
+        for item in meal_of_day:
+            if item['name'] == food:
+                correct_item = item
+                break
+
+        if correct_item == None:
+            continue
+
+        name = correct_item['name']
+        cals = int(correct_item['calories'])
+        carbs = int(correct_item['carbohydrates'].split('g')[0])
+        fats = int(correct_item['fats'].split('g')[0])
+        proteins = int(correct_item['protein'].split('g')[0])
+
+        for i in range(repetitions):
+            db.execute('INSERT INTO foods_eaten (person_id, day, food_name, cals, carbs, protein, fats) VALUES (?, ?, ?, ?, ?, ?, ?)'
+                       ,(personID, sql_date, name, cals, carbs, proteins, fats, ))
+
+    db.commit()
 
 @app.route('/login', methods=['POST', 'GET'])
 def login():
