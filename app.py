@@ -568,7 +568,7 @@ def profile():
            WHERE person_id = ? AND day LIKE ?''',[user_id, f"{current_year}-{month_str}-%"]
     ).fetchall()
 
-    #Use data to give each completed day a color
+    #use data to pass in a color for each day
     events = []
     for row in rows:
         day_str = row['day']
@@ -577,9 +577,9 @@ def profile():
         fats = float(row['daily_fats'])
         #add events to be passed in to FullCalendar events page
         if protein >= goal_protein and carbs >= goal_carbs and fats >= goal_fats:
-            events.append({"title": "Goal Met", "start": day_str, "color": "green"})
+            events.append({"title": "Macro Goals Met", "start": day_str, "color": "green"})
         else:
-            events.append({"title": "Missed", "start": day_str, "color": "red"})
+            events.append({"title": "Macro Goals Missed", "start": day_str, "color": "red"})
     print(events)
     return render_template('profile.html', username=username, events=events)
 
