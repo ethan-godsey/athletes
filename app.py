@@ -746,4 +746,4 @@ def history():
         else:
             events.append({"title": "Macro Goals Missed", "start": day_str, "color": "red"})
     print(events)
-    return render_template('profile.html', username=username, events=events)
+    return render_template('history.html', username=username, events=events)
