@@ -25,3 +25,16 @@ create table daily_nutrient (
     person_id integer,
     foreign key (person_id) references account_info(person_id)
 );
+
+drop table if exists foods_eaten;
+create table foods_eaten (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    person_id INTEGER,
+    day date NOT NULL,
+    food_name TEXT NOT NULL,
+    cals INTEGER NOT NULL,
+    protein INTEGER NOT NULL,
+    carbs INTEGER NOT NULL,
+    fats INTEGER NOT NULL,
+    FOREIGN KEY (person_id) references account_info(person_id)
+);

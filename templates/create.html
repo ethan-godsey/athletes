@@ -1,36 +1,43 @@
 {% extends "layout.html" %}
 {% block body %}
-<script src="/static/main.js"></script>
 
-<h1>Create a meal</h1>
+<h1>Create a {{ meal_type }}</h1>
 <div class="container">
     <div class="row">
         <div class="col-6">
         {% for food in meal %}
         <div class="create container bg-light rounded border">
-            <button class="adder btn btn-sm btn-success d-inline-block">
-                +
-            </button>
-            <button class="deleter btn btn-sm btn-danger d-inline-block">
-                -
-            </button>
-            <h3 class="d-inline"><strong>{{ food.name }}</strong></h3>
-            <h5 class="num_selected d-grid">0</h5>
-            <ul>
-                <li class="calories"> {{ food.calories }}cal </li>
-                <li class="protein"> {{ food.protein }} Protein </li>
-                <li class="carbs"> {{ food.carbohydrates }} Carbs </li>
-                <li class="fats"> {{ food.fats }} Fats </li>
-            </ul>
+            <div class="d-flex justify-content-between align-center">
+                <h3 class="name"><strong>{{ food.name }}</strong></h3>
+                <div class="container d-inline">
+                    <button class="adder btn btn-sm btn-success">
+                        +
+                    </button>
+                    <button class="deleter btn btn-sm btn-danger">
+                        -
+                    </button>
+                </div>
+            </div>
+            <div class="container d-inline">
+                <h5 class="num_selected d-grid">0</h5>
+                <ul class="list-unstyled">
+                    <li class="calories"> {{ food.calories }}cal </li>
+                    <li class="protein"> {{ food.protein }} Protein </li>
+                    <li class="carbs"> {{ food.carbohydrates }} Carbs </li>
+                    <li class="fats"> {{ food.fats }} Fats </li>
+                </ul>
+            </div>
         </div>
     {% endfor %}
-        </div>
+    </div>
     <div class="calculator container col-6 bg-light rounded border" style="max-height: 500px;" >
         <h3 id="total_calories">Total Calories: 0</h3>
         <h5 id="total_protein">Total grams Protein: 0</h5>
         <h5 id="total_carbohydrates">Total grams Carbohydrates: 0</h5>
         <h5 id="total_fats">Total grams Fats: 0</h5>
         <form id = "super_recognizable_form" action="{{ url_for('added_meal') }}" method="post">
+            <input type="hidden" id="meal_type" name="meal_type" value = {{ meal_type }}>
+            <input type="hidden" id="foods_selected" name="foods_selected">
             <input type="hidden" id="h_cals" name="h_cals" value="0">
             <input type="hidden" id="h_protein" name="h_protein"value="0">
             <input type="hidden" id="h_carbs" name="h_carbs" value="0">

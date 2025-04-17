@@ -6,12 +6,13 @@ from sqlite3 import dbapi2 as sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
 import matplotlib
 
-matplotlib.use('Agg')  # for apple computers to generate a graph
+matplotlib.use('Agg')  # for Apple computers to generate a graph
 import matplotlib.pyplot as plt
 import os
 import time
 import random
 import datetime
+import json
 from datetime import date, timedelta
 
 app = Flask(__name__)
@@ -191,10 +192,11 @@ def meal_maker():
     return render_template('home.html', breakfast=breakfast_meals, lunch=lunch_meals, dinner=dinner_meals,
                            username=session.get('username'), filter_input=filter_input)
 
-'''func: maker_helper: the main algorithm that creates meals based of Sodexo availability
-param: foods: the menu for one of the meals a day
-param: filter_input: the user's desire for more of a specific macro'''
+
 def maker_helper(foods: [dict], filter_input):
+    '''func: maker_helper: the main algorithm that creates meals based of Sodexo availability
+    param: foods: the menu for one of the meals a day
+    param: filter_input: the user's desire for more of a specific macro'''
     # check user is logged in
     if session.get('username') is None:
         return redirect(url_for('login'))
@@ -241,27 +243,27 @@ def maker_helper(foods: [dict], filter_input):
         if bool(food['Vegetable']) and int(food['calories']) < 220:
             vegetables.append(food)
 
-    '''func: get_item: retrieves a random item from a list
-    param: food_list: the list to choose an item from'''
     def get_item(food_list):
+        '''func: get_item: retrieves a random item from a list
+        param: food_list: the list to choose an item from'''
         # get some item from a list and return it
         index = random.randint(0, len(food_list) - 1)
         item = food_list[index]
         return item
 
-    '''func: create_meal: makes a meal out of the foods it is provided
-    param: special_menu: the menu that is given to the function to make a meal out of'''
     def create_meal(special_menu):
+        '''func: create_meal: makes a meal out of the foods it is provided
+        param: special_menu: the menu that is given to the function to make a meal out of'''
         # store the total meal stats
         meal = []
         food_counts = {}
         totals = {'cals': 0, 'protein': 0, 'carbs': 0, 'fats': 0}
 
-        '''func: add_item: adds an item to the meal if it is the right fit
-        param: food_item: the food that might be added
-        param: total_macros: a dictionary storing the whole meal's macros so far
-        param: food_map: a dictionary that tracks for repeats'''
         def add_item(food_item, total_macros, food_map):
+            '''func: add_item: adds an item to the meal if it is the right fit
+            param: food_item: the food that might be added
+            param: total_macros: a dictionary storing the whole meal's macros so far
+            param: food_map: a dictionary that tracks for repeats'''
             # get the name to see if it is a repeat item
             name = food_item['name']
             if name in food_map:
@@ -293,9 +295,9 @@ def maker_helper(foods: [dict], filter_input):
                 total_macros['carbs'] += int(food_item['carbohydrates'].split('g')[0])
                 total_macros['protein'] += int(food_item['protein'].split('g')[0])
 
-        '''func: add_veggies: adds 2 vegetables to the meal regardless
-        param: cur_meal: the empty meal that the vegetables are first added to'''
         def add_veggies(cur_meal):
+            '''func: add_veggies: adds 2 vegetables to the meal regardless
+            param: cur_meal: the empty meal that the vegetables are first added to'''
             # make the first 2 meal items fruits or vegetables
             if len(cur_meal) < 2:
                 cur_food = get_item(vegetables)
@@ -348,20 +350,20 @@ def display_items():
     if len(BREAKFAST) > 0:
         # after 3pm show dinner
         if get_time() >= 15:
-            return render_template('create.html', meal=DINNER)
+            return render_template('create.html', meal=DINNER, meal_type = "dinner")
         # between 9am and 3pm, show lunch
         elif get_time() < 15 and get_time() > 9:
-            return render_template("create.html", meal=LUNCH)
+            return render_template("create.html", meal=LUNCH, meal_type = "lunch")
         # before 9am, show breakfast
         elif get_time() <= 9:
-            return render_template('create.html', meal=BREAKFAST)
+            return render_template('create.html', meal=BREAKFAST, meal_type = "breakfast")
     else:
         # before 1pm, show brunch
         if get_time() < 13:
-            return render_template("create.html", meal=LUNCH)
+            return render_template("create.html", meal=LUNCH, meal_type = "breakfast")
         # after 1pm show weekend dinner
         elif get_time() >= 13:
-            return render_template('create.html', meal=DINNER)
+            return render_template('create.html', meal=DINNER, meal_type = "dinner")
 
 def get_time():
     '''func: get_time: helper method that uses time library to get local time
@@ -389,14 +391,37 @@ def added_meal():
     daily_table = db.execute('SELECT * FROM daily_nutrient WHERE day=? AND person_id=?',
                              [sql_date, personID]).fetchone()
 
-    # get forms data (updated by java) and if no value, default at 0
+    # from the home page add meal, foods is already a list
+    if 'foods' in request.form:
+        foods = request.form.getlist("foods")
+
+    # from the create form, I need to pass the java string to be a list with loads
+    elif 'foods_selected' in request.form:
+        food_str = request.form['foods_selected']
+        # converts the stringify object (string) back into a list as used in main.py
+        foods = json.loads(food_str)
+    else:
+        foods = []
+
+    print(foods)
+
     cals = int(request.form['h_cals'])
     carbs = int(request.form['h_carbs'])
     fats = int(request.form['h_fats'])
     protein = int(request.form['h_protein'])
-    print(f"Protein {protein}, Calories {cals}, Carbs {carbs}, Fats {fats}")
+    meal_type = request.form["meal_type"]
 
-    print(f"cals = {cals}")
+
+    if meal_type == "breakfast":
+        meal_to_add = BREAKFAST
+    elif meal_type == 'lunch':
+        meal_to_add = LUNCH
+    else:
+        meal_to_add = DINNER
+
+
+    foods_to_db(meal_to_add, foods)
+
     # check if a meal for the day has already been added, if not insert meal into table
     if daily_table is None:
         db.execute('INSERT INTO daily_nutrient (day, daily_cals, daily_fats, daily_protein, daily_carbs, person_id) VALUES (?,?,?,?,?,?)',
@@ -414,8 +439,54 @@ def added_meal():
                    [add_cals, add_fats, add_protein, add_carbs, sql_date,personID])
         db.commit()
     flash("meal was added")
-    return redirect(url_for('progress') )
+    return redirect(url_for('progress'))
 
+def foods_to_db(meal_of_day: [dict], foods: [str]):
+    '''func: foods_to_db: puts foods submitted as eaten into a database to be stored
+    param: meal_of_day: the menu (Breakfast, Lunch, Dinner) that should be searched through
+    param: foods: the list of names of foods included in an added meal '''
+    db = get_db()
+    cur_date = datetime.datetime.now()
+    sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
+    personID_row = db.execute('SELECT person_id FROM account_info WHERE username=?', [session.get('username')])
+    personID = (personID_row.fetchone())["person_id"]
+
+    # home page is returning last element with nutritional information, which won't be added to db
+    if type(foods[-1]) == list():
+        foods = foods[:-1]
+
+    # go through each item in the meal submitted
+    for food in foods:
+        repetitions = 1
+
+        # for home menu foods specifically
+        if "x2" in food:
+            food = food.split("x2")[0].strip()
+            repetitions = 2
+
+        correct_item = None
+
+        # go through the menu it was selected from (passed as an arg) and make store the dictionary of food
+        for item in meal_of_day:
+            if item['name'] == food:
+                correct_item = item
+                break
+
+        if correct_item == None:
+            continue
+
+        # with valid dictionary stored, get nutritional information
+        name = correct_item['name']
+        cals = int(correct_item['calories'])
+        carbs = int(correct_item['carbohydrates'].split('g')[0])
+        fats = int(correct_item['fats'].split('g')[0])
+        proteins = int(correct_item['protein'].split('g')[0])
+
+        # insert information of food into table that tracks eaten foods
+        for i in range(repetitions):
+            db.execute('INSERT INTO foods_eaten (person_id, day, food_name, cals, carbs, protein, fats) VALUES (?, ?, ?, ?, ?, ?, ?)'
+                       ,(personID, sql_date, name, cals, carbs, proteins, fats, ))
+    db.commit()
 
 @app.route('/login', methods=['POST', 'GET'])
 def login():
@@ -505,8 +576,10 @@ def progress():
     correct_id = row['person_id']
     daily_data = db.execute('SELECT * FROM daily_nutrient WHERE person_id=? AND day=?',
                                 [correct_id, sql_date]).fetchone()
+    daily_food = db.execute('SELECT * FROM foods_eaten WHERE person_id=? AND day=?',
+                            [correct_id, sql_date]).fetchall()
     if daily_data is None:
-        # check ig data for the day has been saved, if not set to 0
+        # check if data for the day has been saved, if not set to 0
         generate_graph(0,0,0,0)
         daily_data = {'daily_cals':0,
                       'daily_fats':0,
@@ -520,6 +593,8 @@ def progress():
             int(daily_data['daily_carbs']),
             int(daily_data['daily_protein']),
         )
+
+    # these are passed through to generate the loading bars
     bmr_row = db.execute('SELECT bmr FROM survey_info WHERE person_id = ?', [correct_id]).fetchone()
     user_bmr = int(bmr_row['bmr'])
     needed_protein = int((user_bmr * 0.3) / 4)
@@ -527,14 +602,95 @@ def progress():
     needed_fats = int((user_bmr * 0.2) / 9)
     return render_template("progress.html", graph_url="/static/progress_chart.png", user_bmr=user_bmr,
                            needed_protein=needed_protein, needed_fats=needed_fats, needed_carbs=needed_carbs,
-                           daily_data=daily_data)
+                           daily_data=daily_data, daily_food=daily_food)
 
+@app.route('/remove_food', methods=['POST'])
+def remove_food():
+    '''func: remove_food: allows user to remove a food that they ate that day. Removes the food from db,
+    also subtracts the nutritional information from the user's daily info.'''
+    # get user specific info for the day to reference correct table values
+    cur_date = datetime.datetime.now()
+    sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
+
+    # initialize the db and retrieve the person_id to get their daily nutrient info
+    db = get_db()
+    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['person_id']
+
+    # these are from the form that is submitted per food item
+    food_name = request.form["food_name"]
+    id = request.form['id']
+
+    # select the food from the form that is submitted
+    food_to_delete = db.execute('SELECT * FROM foods_eaten WHERE person_id = ? AND day = ? AND food_name = ? AND id = ?',
+               [correct_id, sql_date, food_name, id]).fetchone()
+
+    # as long as there is a match, get the active user's daily nutrition
+    if food_to_delete is not None:
+        daily_data = db.execute('SELECT * FROM daily_nutrient WHERE person_id=? AND day=?',
+                                [correct_id, sql_date]).fetchone()
+
+        # once daily nutrition is stored, subtract the food selected's nutritional info from daily total
+        if daily_data is not None:
+            updated_cals = daily_data['daily_cals'] - food_to_delete['cals']
+            updated_carbs = daily_data['daily_carbs'] - food_to_delete['carbs']
+            updated_fats = daily_data['daily_fats'] - food_to_delete['fats']
+            updated_protein = daily_data['daily_protein'] - food_to_delete['protein']
+
+            # update those new values in the table for the specific user
+            db.execute('UPDATE daily_nutrient SET daily_cals = ?, daily_carbs = ?, daily_fats = ?, daily_protein = ? WHERE person_id = ? AND day = ?',
+                       [updated_cals, updated_carbs, updated_fats, updated_protein, correct_id, sql_date])
+
+        # after updating, delete the row from the table to ensure it won't display
+        db.execute('DELETE FROM foods_eaten WHERE person_id = ? AND day = ? AND food_name = ? AND id = ?',
+                                    [correct_id, sql_date, food_name, id])
+    db.commit()
+
+    # pass through all the needed variables to render progress
+    daily_food = db.execute('SELECT * FROM foods_eaten WHERE person_id=? AND day=?',
+                            [correct_id, sql_date]).fetchall()
+
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE person_id = ?', [correct_id]).fetchone()
+    user_bmr = int(bmr_row['bmr'])
+    needed_protein = int((user_bmr * 0.3) / 4)
+    needed_carbs = int((user_bmr * 0.5) / 4)
+    needed_fats = int((user_bmr * 0.2) / 9)
+
+    # reassign the daily data to the updated version so that the graph can be updated correctly
+    daily_data = db.execute('SELECT * FROM daily_nutrient WHERE person_id=? AND day=?',
+                            [correct_id, sql_date]).fetchone()
+
+    generate_graph(
+        int(daily_data['daily_cals']),
+        int(daily_data['daily_fats']),
+        int(daily_data['daily_carbs']),
+        int(daily_data['daily_protein']),)
+
+    return render_template("progress.html", graph_url="/static/progress_chart.png",
+                           daily_data=daily_data, user_bmr=user_bmr, needed_protein=needed_protein,
+                           needed_fats=needed_fats, needed_carbs=needed_carbs, daily_food=daily_food)
 @app.route('/profile', methods=['GET'])
 def profile():
+    db = get_db()
+    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['person_id']
+    cur_date = datetime.datetime.now()
+    sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
+
+    # https://www.w3schools.com/sql/sql_count.asp for count function
+    # "AS count" allows it to have jinja reference of count
+    my_favorite_food = db.execute('SELECT food_name, COUNT(*) as count FROM foods_eaten WHERE person_id = ? GROUP BY food_name ORDER BY count DESC',
+                                   [correct_id]).fetchone()
+    today_popular_food = db.execute('SELECT food_name, COUNT(*) as count FROM foods_eaten WHERE day = ? GROUP BY food_name ORDER BY count DESC',
+                                   [sql_date]).fetchone()
+    all_time_popular_food = db.execute('SELECT food_name, COUNT(*) as count FROM foods_eaten GROUP BY food_name ORDER BY count DESC').fetchone()
+
     # Example: pretend these are performance results for the current month
     calendar_data = {
         "2025-04-09": "red",
         "2025-04-10": "green",
         "2025-04-11": "yellow",
     }
-    return render_template('profile.html', username=session.get('username'), calendar_data=calendar_data)
+    return render_template('profile.html', username=session.get('username'), calendar_data=calendar_data,
+                           my_favorite_food=my_favorite_food, today_popular_food=today_popular_food,
+                           all_time_popular_food=all_time_popular_food)
