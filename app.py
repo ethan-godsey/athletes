@@ -677,6 +677,8 @@ def profile():
     cur_date = datetime.datetime.now()
     sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
 
+    # https://www.w3schools.com/sql/sql_count.asp for count function
+    # "AS count" allows it to have jinja reference of count
     my_favorite_food = db.execute('SELECT food_name, COUNT(*) as count FROM foods_eaten WHERE person_id = ? GROUP BY food_name ORDER BY count DESC',
                                    [correct_id]).fetchone()
     today_popular_food = db.execute('SELECT food_name, COUNT(*) as count FROM foods_eaten WHERE day = ? GROUP BY food_name ORDER BY count DESC',
