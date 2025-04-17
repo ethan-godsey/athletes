@@ -529,8 +529,8 @@ def progress():
                            needed_protein=needed_protein, needed_fats=needed_fats, needed_carbs=needed_carbs,
                            daily_data=daily_data)
 
-@app.route('/profile', methods=['GET'])
-def profile():
+@app.route('/history', methods = ['GET'])
+def history():
     db = get_db()
 
     # Get current user info
