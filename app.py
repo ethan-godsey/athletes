@@ -441,7 +441,10 @@ def added_meal():
     flash("meal was added")
     return redirect(url_for('progress'))
 
-def foods_to_db(meal_of_day, foods):
+def foods_to_db(meal_of_day: [dict], foods: [str]):
+    '''func: foods_to_db: puts foods submitted as eaten into a database to be stored
+    param: meal_of_day: the menu (Breakfast, Lunch, Dinner) that should be searched through
+    param: foods: the list of names of foods included in an added meal '''
     db = get_db()
     cur_date = datetime.datetime.now()
     sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
@@ -452,14 +455,18 @@ def foods_to_db(meal_of_day, foods):
     if type(foods[-1]) == list():
         foods = foods[:-1]
 
+    # go through each item in the meal submitted
     for food in foods:
         repetitions = 1
 
+        # for home menu foods specifically
         if "x2" in food:
             food = food.split("x2")[0].strip()
             repetitions = 2
 
         correct_item = None
+
+        # go through the menu it was selected from (passed as an arg) and make store the dictionary of food
         for item in meal_of_day:
             if item['name'] == food:
                 correct_item = item
@@ -468,16 +475,17 @@ def foods_to_db(meal_of_day, foods):
         if correct_item == None:
             continue
 
+        # with valid dictionary stored, get nutritional information
         name = correct_item['name']
         cals = int(correct_item['calories'])
         carbs = int(correct_item['carbohydrates'].split('g')[0])
         fats = int(correct_item['fats'].split('g')[0])
         proteins = int(correct_item['protein'].split('g')[0])
 
+        # insert information of food into table that tracks eaten foods
         for i in range(repetitions):
             db.execute('INSERT INTO foods_eaten (person_id, day, food_name, cals, carbs, protein, fats) VALUES (?, ?, ?, ?, ?, ?, ?)'
                        ,(personID, sql_date, name, cals, carbs, proteins, fats, ))
-
     db.commit()
 
 @app.route('/login', methods=['POST', 'GET'])
@@ -598,6 +606,8 @@ def progress():
 
 @app.route('/remove_food', methods=['POST'])
 def remove_food():
+    '''func: remove_food: allows user to remove a food that they ate that day. Removes the food from db,
+    also subtracts the nutritional information from the user's daily info.'''
     # get user specific info for the day to reference correct table values
     cur_date = datetime.datetime.now()
     sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
@@ -661,10 +671,24 @@ def remove_food():
                            needed_fats=needed_fats, needed_carbs=needed_carbs, daily_food=daily_food)
 @app.route('/profile', methods=['GET'])
 def profile():
+    db = get_db()
+    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['person_id']
+    cur_date = datetime.datetime.now()
+    sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
+
+    my_favorite_food = db.execute('SELECT food_name, COUNT(*) as count FROM foods_eaten WHERE person_id = ? GROUP BY food_name ORDER BY count DESC',
+                                   [correct_id]).fetchone()
+    today_popular_food = db.execute('SELECT food_name, COUNT(*) as count FROM foods_eaten WHERE day = ? GROUP BY food_name ORDER BY count DESC',
+                                   [sql_date]).fetchone()
+    all_time_popular_food = db.execute('SELECT food_name, COUNT(*) as count FROM foods_eaten GROUP BY food_name ORDER BY count DESC').fetchone()
+
     # Example: pretend these are performance results for the current month
     calendar_data = {
         "2025-04-09": "red",
         "2025-04-10": "green",
         "2025-04-11": "yellow",
     }
-    return render_template('profile.html', username=session.get('username'), calendar_data=calendar_data)
+    return render_template('profile.html', username=session.get('username'), calendar_data=calendar_data,
+                           my_favorite_food=my_favorite_food, today_popular_food=today_popular_food,
+                           all_time_popular_food=all_time_popular_food)
