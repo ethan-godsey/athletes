@@ -596,9 +596,53 @@ def progress():
 
 @app.route('/remove_food', methods=['POST'])
 def remove_food():
-    food_id = request.form["food_id"]
 
-    return render_template("progress.html")
+    cur_date = datetime.datetime.now()
+    sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
+
+    # initialize the db and retrieve the person_id to get their daily nutrient info
+    db = get_db()
+    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['person_id']
+    food_name = request.form["food_name"]
+    id = request.form['id']
+
+    food_to_delete = db.execute('SELECT * FROM foods_eaten WHERE person_id = ? AND day = ? AND food_name = ? AND id = ?',
+               [correct_id, sql_date, food_name, id]).fetchone()
+    if food_to_delete is not None:
+        daily_data = db.execute('SELECT * FROM daily_nutrient WHERE person_id=? AND day=?',
+                                [correct_id, sql_date]).fetchone()
+        if daily_data is not None:
+            updated_cals = daily_data['daily_cals'] - food_to_delete['cals']
+            updated_carbs = daily_data['daily_carbs'] - food_to_delete['carbs']
+            updated_fats = daily_data['daily_fats'] - food_to_delete['fats']
+            updated_protein = daily_data['daily_protein'] - food_to_delete['protein']
+
+            db.execute('UPDATE daily_nutrient SET daily_cals = ?, daily_carbs = ?, daily_fats = ?, daily_protein = ?',
+                       [updated_cals, updated_carbs, updated_fats, updated_protein])
+
+        db.execute('DELETE FROM foods_eaten WHERE person_id = ? AND day = ? AND food_name = ? AND id = ?',
+                                    [correct_id, sql_date, food_name, id])
+    db.commit()
+
+    daily_food = db.execute('SELECT * FROM foods_eaten WHERE person_id=? AND day=?',
+                            [correct_id, sql_date]).fetchall()
+
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE person_id = ?', [correct_id]).fetchone()
+    user_bmr = int(bmr_row['bmr'])
+    needed_protein = int((user_bmr * 0.3) / 4)
+    needed_carbs = int((user_bmr * 0.5) / 4)
+    needed_fats = int((user_bmr * 0.2) / 9)
+
+    generate_graph(
+        int(daily_data['daily_cals']),
+        int(daily_data['daily_fats']),
+        int(daily_data['daily_carbs']),
+        int(daily_data['daily_protein']),)
+
+    return render_template("progress.html", graph_url="/static/progress_chart.png",
+                           daily_data=daily_data, user_bmr=user_bmr, needed_protein=needed_protein,
+                           needed_fats=needed_fats, needed_carbs=needed_carbs, daily_food=daily_food)
 @app.route('/profile', methods=['GET'])
 def profile():
     # Example: pretend these are performance results for the current month
