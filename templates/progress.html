@@ -5,8 +5,24 @@
     <h1 class="mt-4">Your Progress</h1>
 
     <h3>Daily Macronutrient Intake</h3>
-    <img src="{{ graph_url }}" alt="Caloric/Macro Intake Chart" class="img-fluid">
-
+    <div class="row">
+        <div class="col-7">
+            <img src="{{ graph_url }}" alt="Caloric/Macro Intake Chart" class="img-fluid">
+        </div>
+        <div class="col-5">
+        <ul class="list-unstyled" style="max-height: 480px; overflow-y: scroll">
+        {%  for food in daily_food %}
+            <li class="d-flex justify-content-between align-items-center">{{ food['food_name'] }}
+            <form action="{{ url_for('remove_food') }}" method="post" class="d-inline">
+                <input type="hidden" name="id" value="{{ food['id'] }}">
+                <input type="hidden" name="food_name" value="{{ food['food_name'] }}">
+                <button class ="btn btn-danger btn-sm" type="submit">X</button>
+            </form>
+            </li>
+        {% endfor %}
+        </ul>
+        </div>
+    </div>
     <p>Calories: {{ daily_data.daily_cals }} / {{ user_bmr }} daily calories
         <div class="progress">
             <div class="progress-bar" role="progressbar" style="width: {{ (daily_data.daily_cals / user_bmr) * 100 }}%;" aria-valuenow="{{ daily_data.daily_cals }}" aria-valuemin="0" aria-valuemax="{{ user_bmr }}"></div>
