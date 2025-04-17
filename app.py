@@ -571,7 +571,7 @@ def progress():
     daily_food = db.execute('SELECT * FROM foods_eaten WHERE person_id=? AND day=?',
                             [correct_id, sql_date]).fetchall()
     if daily_data is None:
-        # check ig data for the day has been saved, if not set to 0
+        # check if data for the day has been saved, if not set to 0
         generate_graph(0,0,0,0)
         daily_data = {'daily_cals':0,
                       'daily_fats':0,
@@ -585,6 +585,8 @@ def progress():
             int(daily_data['daily_carbs']),
             int(daily_data['daily_protein']),
         )
+
+    # these are passed through to generate the loading bars
     bmr_row = db.execute('SELECT bmr FROM survey_info WHERE person_id = ?', [correct_id]).fetchone()
     user_bmr = int(bmr_row['bmr'])
     needed_protein = int((user_bmr * 0.3) / 4)
@@ -596,7 +598,7 @@ def progress():
 
 @app.route('/remove_food', methods=['POST'])
 def remove_food():
-
+    # get user specific info for the day to reference correct table values
     cur_date = datetime.datetime.now()
     sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
 
@@ -604,27 +606,37 @@ def remove_food():
     db = get_db()
     row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
     correct_id = row['person_id']
+
+    # these are from the form that is submitted per food item
     food_name = request.form["food_name"]
     id = request.form['id']
 
+    # select the food from the form that is submitted
     food_to_delete = db.execute('SELECT * FROM foods_eaten WHERE person_id = ? AND day = ? AND food_name = ? AND id = ?',
                [correct_id, sql_date, food_name, id]).fetchone()
+
+    # as long as there is a match, get the active user's daily nutrition
     if food_to_delete is not None:
         daily_data = db.execute('SELECT * FROM daily_nutrient WHERE person_id=? AND day=?',
                                 [correct_id, sql_date]).fetchone()
+
+        # once daily nutrition is stored, subtract the food selected's nutritional info from daily total
         if daily_data is not None:
             updated_cals = daily_data['daily_cals'] - food_to_delete['cals']
             updated_carbs = daily_data['daily_carbs'] - food_to_delete['carbs']
             updated_fats = daily_data['daily_fats'] - food_to_delete['fats']
             updated_protein = daily_data['daily_protein'] - food_to_delete['protein']
 
-            db.execute('UPDATE daily_nutrient SET daily_cals = ?, daily_carbs = ?, daily_fats = ?, daily_protein = ?',
-                       [updated_cals, updated_carbs, updated_fats, updated_protein])
+            # update those new values in the table for the specific user
+            db.execute('UPDATE daily_nutrient SET daily_cals = ?, daily_carbs = ?, daily_fats = ?, daily_protein = ? WHERE person_id = ? AND day = ?',
+                       [updated_cals, updated_carbs, updated_fats, updated_protein, correct_id, sql_date])
 
+        # after updating, delete the row from the table to ensure it won't display
         db.execute('DELETE FROM foods_eaten WHERE person_id = ? AND day = ? AND food_name = ? AND id = ?',
                                     [correct_id, sql_date, food_name, id])
     db.commit()
 
+    # pass through all the needed variables to render progress
     daily_food = db.execute('SELECT * FROM foods_eaten WHERE person_id=? AND day=?',
                             [correct_id, sql_date]).fetchall()
 
@@ -633,6 +645,10 @@ def remove_food():
     needed_protein = int((user_bmr * 0.3) / 4)
     needed_carbs = int((user_bmr * 0.5) / 4)
     needed_fats = int((user_bmr * 0.2) / 9)
+
+    # reassign the daily data to the updated version so that the graph can be updated correctly
+    daily_data = db.execute('SELECT * FROM daily_nutrient WHERE person_id=? AND day=?',
+                            [correct_id, sql_date]).fetchone()
 
     generate_graph(
         int(daily_data['daily_cals']),
