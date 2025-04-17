@@ -5,9 +5,12 @@
 <div class="container">
     <div class="row">
         <div class="col-6">
+        <input type="text" id="food-search" class="food-search form-control mb-5" placeholder="Search for a {{ meal_type }} food...">
         {% for food in meal %}
         <div class="create container bg-light rounded border">
-            <div class="d-flex justify-content-between align-center">
+            <!-- to reference multiple words with js, i needed data-* attribute from
+            https://www.w3schools.com/tags/att_data-.asp -->
+            <div class="d-flex justify-content-between align-center" data-food="{{ food.name }}">
                 <h3 class="name"><strong>{{ food.name }}</strong></h3>
                 <div class="container d-inline">
                     <button class="adder btn btn-sm btn-success">

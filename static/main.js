@@ -77,6 +77,34 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     });
+    // to implement this search bar, i referred to notes from CS50 lecture with javascript as well
+    // as this tutorial on YouTube https://www.youtube.com/watch?v=sT6TCWt1YP8
+    // get the food-search input in the search bar every time a keystroke comes in
+    const searchQuery = document.getElementById('food-search');
+        if (searchQuery)
+        {
+            searchQuery.addEventListener("keyup", () =>{
+
+                // make the input lowercase for case insensitivity
+                const foodQuery = searchQuery.value.toLowerCase()
+                const foodItems = document.querySelectorAll('.create')
+
+                // get each food item's food-name and check if the query is in it
+                foodItems.forEach((item) => {
+                const foodText = item.textContent.toLowerCase();
+
+                // if it is, display it
+                if (foodText.includes(foodQuery)){
+                    item.style.display = '';
+                }
+
+                // otherwise set the style to none display
+                else {
+                    item.style.display = 'none';
+                }
+            });
+            });
+        }
 
         // function updates form values to be passed to flask application and held in the daily session
         document.getElementById('super_recognizable_form').addEventListener('click', () => {
