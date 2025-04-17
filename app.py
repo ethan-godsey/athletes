@@ -568,6 +568,8 @@ def progress():
     correct_id = row['person_id']
     daily_data = db.execute('SELECT * FROM daily_nutrient WHERE person_id=? AND day=?',
                                 [correct_id, sql_date]).fetchone()
+    daily_food = db.execute('SELECT * FROM foods_eaten WHERE person_id=? AND day=?',
+                            [correct_id, sql_date]).fetchall()
     if daily_data is None:
         # check ig data for the day has been saved, if not set to 0
         generate_graph(0,0,0,0)
@@ -590,8 +592,13 @@ def progress():
     needed_fats = int((user_bmr * 0.2) / 9)
     return render_template("progress.html", graph_url="/static/progress_chart.png", user_bmr=user_bmr,
                            needed_protein=needed_protein, needed_fats=needed_fats, needed_carbs=needed_carbs,
-                           daily_data=daily_data)
+                           daily_data=daily_data, daily_food=daily_food)
 
+@app.route('/remove_food', methods=['POST'])
+def remove_food():
+    food_id = request.form["food_id"]
+
+    return render_template("progress.html")
 @app.route('/profile', methods=['GET'])
 def profile():
     # Example: pretend these are performance results for the current month
