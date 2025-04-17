@@ -88,8 +88,10 @@ class AthleatsTestCase(unittest.TestCase):
         self.app.post('/added_meal', data=dict(
             h_cals = '600',
             h_fats = '30',
-            h_carbs = '40',
-            h_protein = '42'), follow_redirects = True)
+            h_carbs = '0',
+            h_protein = '102',
+            meal_type = 'breakfast',
+            foods = ['Balsamic Grilled Chicken', 'Balsamic Grilled Chicken', 'Balsamic Grilled Chicken']), follow_redirects = True)
 
         rv = self.app.get('/progress')
         # print(rv.data)
