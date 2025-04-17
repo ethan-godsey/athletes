@@ -555,37 +555,33 @@ def profile():
     goal_carbs = (user_bmr * 0.5) / 4
     goal_fats = (user_bmr * 0.2) / 9
 
-    #Map each month to its days
-    month_dict = {
-        1: 31, 2: 28, 3: 31, 4: 30, 5: 31, 6: 30,
-        7: 31, 8: 31, 9: 30, 10: 31, 11: 30, 12: 31
-    }
+    #get datetime info
     current_date = date.today()
     current_month = current_date.month
     current_year = current_date.year
-    month_days = month_dict[current_month]
-    month_str = str(current_month)
+    #had to play with this a bit. basically it needs the zero to the left and was being super
+    #annoying about it until I found this method
+    month_str = str(current_month).zfill(2)
 
-    #Retrieve all entries for the month
+    #all entries for the month
     rows = db.execute('''SELECT day, daily_protein, daily_carbs, daily_fats FROM daily_nutrient 
            WHERE person_id = ? AND day LIKE ?''',[user_id, f"{current_year}-{month_str}-%"]
     ).fetchall()
 
     #Use data to give each completed day a color
-    calendar_data = {}
+    events = []
     for row in rows:
         day_str = row['day']
         protein = float(row['daily_protein'])
         carbs = float(row['daily_carbs'])
         fats = float(row['daily_fats'])
-
+        #add events to be passed in to FullCalendar events page
         if protein >= goal_protein and carbs >= goal_carbs and fats >= goal_fats:
-            calendar_data[day_str] = "green"
+            events.append({"title": "Goal Met", "start": day_str, "color": "green"})
         else:
-            calendar_data[day_str] = "red"
-
-    return render_template('profile.html', username=username,calendar_data=calendar_data,
-                           month_days=month_days)
+            events.append({"title": "Missed", "start": day_str, "color": "red"})
+    print(events)
+    return render_template('profile.html', username=username, events=events)
 
 
 
