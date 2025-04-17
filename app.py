@@ -694,3 +694,56 @@ def profile():
     return render_template('profile.html', username=session.get('username'), calendar_data=calendar_data,
                            my_favorite_food=my_favorite_food, today_popular_food=today_popular_food,
                            all_time_popular_food=all_time_popular_food)
+@app.route('/history', methods=['GET'])
+def history():
+    db = get_db()
+
+    # Get current user info
+    username = session.get('username')
+    if not username:
+        return redirect(url_for('login'))
+
+    user_row = db.execute('SELECT person_id FROM account_info WHERE username = ?', [username]).fetchone()
+    if not user_row:
+        flash("User not found.")
+        return redirect(url_for('login'))
+    user_id = user_row['person_id']
+
+    #check BMR is present
+    bmr_row = db.execute('SELECT bmr FROM survey_info WHERE person_id = ?', [user_id]).fetchone()
+    if not bmr_row:
+        flash("Complete your survey to access profile.")
+        return redirect(url_for('survey'))
+
+    user_bmr = int(bmr_row['bmr'])
+    goal_protein = (user_bmr * 0.3) / 4
+    goal_carbs = (user_bmr * 0.5) / 4
+    goal_fats = (user_bmr * 0.2) / 9
+
+    #get datetime info
+    current_date = date.today()
+    current_month = current_date.month
+    current_year = current_date.year
+    #had to play with this a bit. basically it needs the zero to the left and was being super
+    #annoying about it until I found this method
+    month_str = str(current_month).zfill(2)
+
+    #all entries for the month
+    rows = db.execute('''SELECT day, daily_protein, daily_carbs, daily_fats FROM daily_nutrient 
+           WHERE person_id = ? AND day LIKE ?''',[user_id, f"{current_year}-{month_str}-%"]
+    ).fetchall()
+
+    #use data to pass in a color for each day
+    events = []
+    for row in rows:
+        day_str = row['day']
+        protein = float(row['daily_protein'])
+        carbs = float(row['daily_carbs'])
+        fats = float(row['daily_fats'])
+        #add events to be passed in to FullCalendar events page
+        if protein >= goal_protein and carbs >= goal_carbs and fats >= goal_fats:
+            events.append({"title": "Macro Goals Met", "start": day_str, "color": "green"})
+        else:
+            events.append({"title": "Macro Goals Missed", "start": day_str, "color": "red"})
+    print(events)
+    return render_template('profile.html', username=username, events=events)
