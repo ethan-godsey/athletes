@@ -1,4 +1,21 @@
 {% extends "layout.html" %}
+
 {% block body %}
-    <p>history</p>
+    {# This calendar and its associated code from https://fullcalendar.io/docs/initialize-globals #}
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.17/index.global.min.js'></script>
+    <script>
+
+      document.addEventListener('DOMContentLoaded', function() {
+        var calendarEl = document.getElementById('calendar');
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+          initialView: 'dayGridMonth',
+            events: {{ events | tojson }}
+
+        });
+        calendar.render();
+      });
+    </script>
+    <body>
+    <div id='calendar'></div>
+    </body>
 {% endblock %}
