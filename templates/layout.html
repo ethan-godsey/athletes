@@ -21,7 +21,14 @@
         </ul>
     </div>
   </nav>
+    {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="m-3 alert alert-warning">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+    {% endwith %}
 {% block body %}
-  {% endblock %}
+    {% endblock %}
 </body>
 </html>
