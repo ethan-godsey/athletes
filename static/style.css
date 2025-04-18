@@ -24,3 +24,20 @@
     padding: 0.1rem;
     margin:0.2rem;
 }
+
+.nav-link{
+    color: white;
+}
+.nav-link:hover{
+    text-decoration: underline;
+}
+
+.logo{
+    font-family: "Comic Sans MS";
+    color: darkseagreen;
+    font-weight: bolder;
+    padding-top: 0.5rem;
+}
+body{
+    padding-top: 70px;
+}
