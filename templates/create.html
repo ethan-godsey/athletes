@@ -1,22 +1,22 @@
 {% extends "layout.html" %}
 {% block body %}
 
-<h1>Create a {{ meal_type }}</h1>
+<h1 class="text-center my-3" style="color:green">Create a {{ meal_type }}</h1>
 <div class="container">
     <div class="row">
         <div class="col-6">
-        <input type="text" id="food-search" class="food-search form-control mb-5" placeholder="Search for a {{ meal_type }} food...">
+        <input type="text" id="food-search" class="food-search form-control mb-2" placeholder="Search for a {{ meal_type }} food...">
         {% for food in meal %}
-        <div class="create container bg-light rounded border">
+        <div class="create container bg-light rounded border p-3 mb-2 shadow-sm">
             <!-- to reference multiple words with js, i needed data-* attribute from
             https://www.w3schools.com/tags/att_data-.asp -->
             <div class="d-flex justify-content-between align-center" data-food="{{ food.name }}">
-                <h3 class="name"><strong>{{ food.name }}</strong></h3>
-                <div class="container d-inline">
-                    <button class="adder btn btn-sm btn-success">
+                <h3 class="name" style="color:green"><strong>{{ food.name }}</strong></h3>
+                <div class="d-flex align-right">
+                    <button class="adder btn btn-md btn-outline-success mx-1">
                         +
                     </button>
-                    <button class="deleter btn btn-sm btn-danger">
+                    <button class="deleter btn btn-md btn-outline-danger mx-1">
                         -
                     </button>
                 </div>
@@ -33,11 +33,11 @@
         </div>
     {% endfor %}
     </div>
-    <div class="calculator container col-6 bg-light rounded border" style="max-height: 500px;" >
-        <h3 id="total_calories">Total Calories: 0</h3>
-        <h5 id="total_protein">Total grams Protein: 0</h5>
-        <h5 id="total_carbohydrates">Total grams Carbohydrates: 0</h5>
-        <h5 id="total_fats">Total grams Fats: 0</h5>
+    <div class="calculator container col-6 bg-light rounded border p-3 shadow-sm" style="max-height: 500px;" >
+        <h3 id="total_calories" style="color:green">Total Calories: 0</h3>
+        <h5 id="total_protein" style="color:green">Total grams Protein: 0</h5>
+        <h5 id="total_carbohydrates" style="color:green">Total grams Carbohydrates: 0</h5>
+        <h5 id="total_fats" style="color:green">Total grams Fats: 0</h5>
         <form id = "super_recognizable_form" action="{{ url_for('added_meal') }}" method="post">
             <input type="hidden" id="meal_type" name="meal_type" value = {{ meal_type }}>
             <input type="hidden" id="foods_selected" name="foods_selected">
