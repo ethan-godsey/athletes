@@ -510,7 +510,9 @@ def login():
         # account info doesn't exist or password is incorrect
         else:
             error = 'Invalid username or password'
-    return render_template('login.html', error=error)
+    if error is not None:
+        flash(f'{error}')
+    return render_template('login.html')
 
 
 @app.route('/register-redir', methods=["GET", "POST"])
@@ -534,7 +536,8 @@ def register():
     if possible_user:
         # if multiple rows given, different accounts have username and email given, so immediately give error
         if len(possible_user) > 1:
-            return render_template("register.html", error="Username and email already taken")
+            flash('Username and email already taken')
+            return render_template("register.html")
         else:
             # create an error_message that will add username or email, depending on which one is taken.
             error_message = ""
@@ -545,7 +548,8 @@ def register():
                 elif column == email:
                     error_message += "email "
             error_message += "already taken."
-        return render_template("register.html", error=error_message)
+        flash(f'{error_message}')
+        return render_template("register.html")
     else:
         # if retrieved db data is none, account doesn't exist and can be added/ register
         hash_pass = generate_password_hash(request.form.get("password"))
@@ -560,8 +564,34 @@ def register():
 def logout():
     # pop the username session
     session.pop('username', None)
-    flash('You were logged out')
+    # little buggy
+    # flash('You were logged out')
     return redirect(url_for('login'))
+
+@app.route('/delete-account', methods=['POST', 'GET'])
+def delete_account():
+    db = get_db()
+    password = request.form.get('Password')
+    account_del = db.execute('SELECT username, password, person_id FROM account_info WHERE username=?',
+                             [session.get('username')]).fetchone()
+    print(account_del["password"])
+    print(session.get('username'))
+    if check_password_hash(account_del['password'], request.form.get("Password")):
+        user_id = account_del["person_id"]
+        db.execute('DELETE FROM account_info WHERE person_id=?',
+                   [user_id])
+        db.execute('DELETE FROM survey_info WHERE person_id=?',
+                   [user_id])
+        db.execute('DELETE FROM daily_nutrient WHERE person_id=?',
+                   [user_id])
+        db.execute('DELETE FROM foods_eaten WHERE person_id=?',
+                   [user_id])
+        db.commit()
+        session.pop('username')
+        flash('Account successfully deleted')
+        return redirect(url_for('login'))
+    flash('Invalid Password, Please Try Again')
+    return redirect(url_for('profile'))
 
 @app.route('/progress', methods=['GET'])
 def progress():
