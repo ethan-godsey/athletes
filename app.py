@@ -178,9 +178,12 @@ DINNER = get_dinner()
 def meal_maker():
     '''func: meal_maker: sets session constants and loads homepage if user is logged in'''
 
+
     # check if user is logged in
     if session.get('username') is None:
         return redirect("/login")
+
+    username = session.get('username')
 
     filter_input = request.args.get('food_filter', '')
 
@@ -633,6 +636,34 @@ def progress():
     return render_template("progress.html", graph_url="/static/progress_chart.png", user_bmr=user_bmr,
                            needed_protein=needed_protein, needed_fats=needed_fats, needed_carbs=needed_carbs,
                            daily_data=daily_data, daily_food=daily_food)
+@app.route('/dislike_food', methods=['POST'])
+def dislike_food():
+    food = request.form.get("name")
+
+
+    db = get_db()
+    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['person_id']
+
+    db.execute("INSERT INTO food_preferences (person_id, food_name, opinion) VALUES (?,?,?)",
+               (correct_id, food, "dislike"))
+
+    return redirect(url_for('/'))
+
+@app.route('/favorite_food', methods=['POST'])
+def favorite_food():
+    food = request.form.get("name")
+
+
+    db = get_db()
+    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
+    correct_id = row['person_id']
+
+    db.execute("INSERT INTO food_preferences (person_id, food_name, opinion) VALUES (?,?,?)",
+               (correct_id, food, "favorite"))
+
+    return redirect(url_for('/'))
+
 
 @app.route('/remove_food', methods=['POST'])
 def remove_food():
@@ -754,11 +785,11 @@ def history():
     current_date = date.today()
     current_month = current_date.month
     current_year = current_date.year
-    #had to play with this a bit. basically it needs the zero to the left and was being super
-    #annoying about it until I found this method
+    # had to play with this a bit. basically it needs the zero to the left and was being super
+    # annoying about it until I found this method
     month_str = str(current_month).zfill(2)
 
-    #all entries for the month
+    # all entries for the month
     rows = db.execute('''SELECT day, daily_protein, daily_carbs, daily_fats FROM daily_nutrient 
            WHERE person_id = ? AND day LIKE ?''',[user_id, f"{current_year}-{month_str}-%"]
     ).fetchall()
