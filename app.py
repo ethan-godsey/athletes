@@ -178,18 +178,43 @@ DINNER = get_dinner()
 def meal_maker():
     '''func: meal_maker: sets session constants and loads homepage if user is logged in'''
 
-
     # check if user is logged in
     if session.get('username') is None:
         return redirect("/login")
 
     username = session.get('username')
+    db = get_db()
+
+    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (username,)).fetchone()
+    correct_id = row['person_id']
+
+    do_not_add = db.execute('SELECT food_name FROM food_preferences WHERE opinion = ? AND person_id = ?', ('dislike', correct_id)).fetchall()
+
+    disliked_foods = []
+    for food in do_not_add:
+        disliked_foods.append(food['food_name'])
+
+    breakfast_filtered = []
+    for food in BREAKFAST:
+        if food['name'] not in disliked_foods:
+            breakfast_filtered.append(food)
+
+    lunch_filtered = []
+    for food in LUNCH:
+        if food['name'] not in disliked_foods:
+            lunch_filtered.append(food)
+
+    dinner_filtered = []
+    for food in DINNER:
+        if food['name'] not in disliked_foods:
+            dinner_filtered.append(food)
 
     filter_input = request.args.get('food_filter', '')
 
-    breakfast_meals = maker_helper(BREAKFAST, filter_input)
-    lunch_meals = maker_helper(LUNCH, filter_input)
-    dinner_meals = maker_helper(DINNER, filter_input)
+    breakfast_meals = maker_helper(breakfast_filtered, filter_input)
+    lunch_meals = maker_helper(lunch_filtered, filter_input)
+    dinner_meals = maker_helper(dinner_filtered, filter_input)
+
 
     # load in the menus with scraped data from sodexo
     return render_template('home.html', breakfast=breakfast_meals, lunch=lunch_meals, dinner=dinner_meals,
@@ -349,24 +374,51 @@ def maker_helper(foods: [dict], filter_input):
 def display_items():
     '''func: display_items: displays items on create tab based on the time of day '''
 
+    username = session.get('username')
+    db = get_db()
+    row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (username,)).fetchone()
+    correct_id = row['person_id']
+
+    do_not_add = db.execute('SELECT food_name FROM food_preferences WHERE opinion = ? AND person_id = ?',
+                            ('dislike', correct_id)).fetchall()
+
+    disliked_foods = []
+    for food in do_not_add:
+        disliked_foods.append(food['food_name'])
+
+    breakfast_filtered = []
+    for food in BREAKFAST:
+        if food['name'] not in disliked_foods:
+            breakfast_filtered.append(food)
+
+    lunch_filtered = []
+    for food in LUNCH:
+        if food['name'] not in disliked_foods:
+            lunch_filtered.append(food)
+
+    dinner_filtered = []
+    for food in DINNER:
+        if food['name'] not in disliked_foods:
+            dinner_filtered.append(food)
+
     # weekend check for if there is a breakfast menu. if there is breakfast, it is a weekday
     if len(BREAKFAST) > 0:
         # after 3pm show dinner
         if get_time() >= 15:
-            return render_template('create.html', meal=DINNER, meal_type = "dinner")
+            return render_template('create.html', meal=dinner_filtered, meal_type = "dinner")
         # between 9am and 3pm, show lunch
         elif get_time() < 15 and get_time() > 9:
-            return render_template("create.html", meal=LUNCH, meal_type = "lunch")
+            return render_template("create.html", meal=lunch_filtered, meal_type = "lunch")
         # before 9am, show breakfast
         elif get_time() <= 9:
-            return render_template('create.html', meal=BREAKFAST, meal_type = "breakfast")
+            return render_template('create.html', meal=breakfast_filtered, meal_type = "breakfast")
     else:
         # before 1pm, show brunch
         if get_time() < 13:
-            return render_template("create.html", meal=LUNCH, meal_type = "breakfast")
+            return render_template("create.html", meal=lunch_filtered, meal_type = "breakfast")
         # after 1pm show weekend dinner
         elif get_time() >= 13:
-            return render_template('create.html', meal=DINNER, meal_type = "dinner")
+            return render_template('create.html', meal=dinner_filtered, meal_type = "dinner")
 
 def get_time():
     '''func: get_time: helper method that uses time library to get local time
@@ -636,6 +688,7 @@ def progress():
     return render_template("progress.html", graph_url="/static/progress_chart.png", user_bmr=user_bmr,
                            needed_protein=needed_protein, needed_fats=needed_fats, needed_carbs=needed_carbs,
                            daily_data=daily_data, daily_food=daily_food)
+
 @app.route('/dislike_food', methods=['POST'])
 def dislike_food():
     food = request.form.get("name")
@@ -644,11 +697,26 @@ def dislike_food():
     db = get_db()
     row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
     correct_id = row['person_id']
+    preference = db.execute("SELECT opinion FROM food_preferences WHERE person_id = ? AND food_name = ?",
+               (correct_id, food)).fetchone()
 
-    db.execute("INSERT INTO food_preferences (person_id, food_name, opinion) VALUES (?,?,?)",
+    # if the food is already set to dislike, ignore
+    if preference and preference['opinion'] == "dislike":
+        pass
+
+    # if the food exists in the table but is set to something else, update the opinion to dislike
+    elif preference:
+        db.execute("UPDATE food_preferences SET opinion = ? WHERE person_id = ? AND food_name = ?",
+                   ("dislike", correct_id, food))
+
+    # else add the food as disliked
+    else:
+        db.execute("INSERT INTO food_preferences (person_id, food_name, opinion) VALUES (?,?,?)",
                (correct_id, food, "dislike"))
 
-    return redirect(url_for('/'))
+    db.commit()
+
+    return redirect(url_for('profile'))
 
 @app.route('/favorite_food', methods=['POST'])
 def favorite_food():
@@ -658,11 +726,27 @@ def favorite_food():
     db = get_db()
     row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
     correct_id = row['person_id']
+    print(food)
+    preference = db.execute("SELECT opinion FROM food_preferences WHERE person_id = ? AND food_name = ?",
+                            (correct_id, food)).fetchone()
 
-    db.execute("INSERT INTO food_preferences (person_id, food_name, opinion) VALUES (?,?,?)",
-               (correct_id, food, "favorite"))
+    # if the food is already set to dislike, ignore
+    if preference and preference['opinion'] == "favorite":
+        pass
 
-    return redirect(url_for('/'))
+    # if the food exists in the table but is set to something else, update the opinion to dislike
+    elif preference:
+        db.execute("UPDATE food_preferences SET opinion = ? WHERE person_id = ? AND food_name = ?",
+                   ("favorite", correct_id, food))
+
+    # else add the food as disliked
+    else:
+        db.execute("INSERT INTO food_preferences (person_id, food_name, opinion) VALUES (?,?,?)",
+                   (correct_id, food, "favorite"))
+
+    db.commit()
+
+    return redirect(url_for('profile'))
 
 
 @app.route('/remove_food', methods=['POST'])
@@ -746,15 +830,22 @@ def profile():
                                    [sql_date]).fetchone()
     all_time_popular_food = db.execute('SELECT food_name, COUNT(*) as count FROM foods_eaten GROUP BY food_name ORDER BY count DESC').fetchone()
 
+    favorite_rows = db.execute('SELECT food_name FROM food_preferences WHERE opinion = ? AND person_id = ?', ("favorite", correct_id)).fetchall()
+    dislike_rows = db.execute('SELECT food_name FROM food_preferences WHERE opinion = ? AND person_id = ?', ("dislike", correct_id)).fetchall()
+
+    favorites = []
+    for row in favorite_rows:
+        favorites.append(row['food_name'])
+
+    dislikes = []
+    for row in dislike_rows:
+        dislikes.append(row['food_name'])
     # Example: pretend these are performance results for the current month
-    calendar_data = {
-        "2025-04-09": "red",
-        "2025-04-10": "green",
-        "2025-04-11": "yellow",
-    }
-    return render_template('profile.html', username=session.get('username'), calendar_data=calendar_data,
+    print(favorites)
+    print(dislikes)
+    return render_template('profile.html', username=session.get('username'),
                            my_favorite_food=my_favorite_food, today_popular_food=today_popular_food,
-                           all_time_popular_food=all_time_popular_food)
+                           all_time_popular_food=all_time_popular_food, dislikes=dislikes, favorites=favorites)
 @app.route('/history', methods=['GET'])
 def history():
     db = get_db()

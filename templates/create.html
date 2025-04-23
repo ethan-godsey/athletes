@@ -14,21 +14,21 @@
             <div class="d-flex justify-content-between align-center" data-food="{{ food.name }}">
                 <h3 class="name" style="color:green"><strong>{{ food.name }}</strong></h3>
                 <div class="d-flex align-right">
-                    <button class="adder btn btn-md btn-outline-success mx-1">
+                    <button class="adder btn btn-md btn-outline-success mx-3">
                         +
                     </button>
-                    <button class="deleter btn btn-md btn-outline-danger mx-1">
+                    <button class="deleter btn btn-md btn-outline-danger mx-3">
                         -
                     </button>
                     <form action="{{ url_for('favorite_food') }}" method="post">
                         <input type="hidden" id="name" name="name" value="{{ food.name }}">
-                        <button type="submit" class="favorite btn btn-md btn-primary">
+                        <button type="submit" class="favorite btn btn-md btn-outline-primary mx-3">
                             🤤
                         </button>
                     </form>
                     <form action="{{ url_for('dislike_food') }}" method="post">
                         <input type="hidden" id="name" name="name" value="{{ food.name }}">
-                        <button type="submit" class="dislike btn btn-md btn-primary">
+                        <button type="submit" class="dislike btn btn-md btn-outline-primary mx-3">
                             🤮
                         </button>
                     </form>
