@@ -94,34 +94,43 @@ def get_BMR(height: int, weight: int, age: int, activity: int, gender: str) -> f
 def survey():
     '''func: survey: takes user info after first login and stores it in database,
     then brings user to homepage.'''
-    bmr = None
+    bmr=None
 
     # establish connection to database
-    db = get_db()
     if request.method == 'POST':
-        try:
-            # gather inputted info
-            height = (int(request.form['feet']) * 12) + int(request.form['inches'])
-            weight = int(request.form['weight'])
-            age = int(request.form['age'])
-            activity = int(request.form['activity'])
-            gender = request.form['gender']
+        db = get_db()
+        person_id = db.execute('SELECT person_id FROM account_info WHERE username=?',
+                               [session.get('username')]).fetchone()
+        bmr_info = db.execute('SELECT * FROM survey_info WHERE person_id=?',
+                         [person_id['person_id']]).fetchone()
+        if request.method == 'POST':
+            try:
+                # gather inputted info
+                height = (int(request.form['feet']) * 12) + int(request.form['inches'])
+                weight = int(request.form['weight'])
+                age = int(request.form['age'])
+                activity = int(request.form['activity'])
+                gender = request.form['gender']
 
-            # call helper function to set bmr, and access user_id to be able to reference into other table
-            bmr = get_BMR(height, weight, age, activity, gender)
-            row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
-            user = row['person_id']
-            # add bmr info into the other table and save
-            db.execute('INSERT INTO survey_info (person_id, bmr) VALUES (?, ?)', (user, bmr))
-            db.commit()
-            flash('Your BMR was saved!')
+                # call helper function to set bmr, and access user_id to be able to reference into other table
+                user_bmr = get_BMR(height, weight, age, activity, gender)
+                if bmr_info is None:
+                    # add bmr info into the other table and save
+                    db.execute('INSERT INTO survey_info (person_id, bmr) VALUES (?, ?)',
+                               [person_id['person_id'], user_bmr])
+                    db.commit()
+                else:
+                    db.execute('UPDATE survey_info SET bmr=? WHERE person_id=?',
+                               [user_bmr, person_id['person_id']])
+                    db.commit()
+                flash('Your BMR was saved!')
 
-            # bring user to homepage
-            return redirect(url_for('meal_maker'))
+                # bring user to homepage
+                return redirect(url_for('meal_maker'))
 
-        # if invalid calc, keep them on the page to insert correct format
-        except ValueError:
-            bmr = "Invalid input"
+            # if invalid calc, keep them on the page to insert correct format
+            except ValueError:
+                bmr = "Invalid input"
     return render_template('survey.html', bmr=bmr)
 
 

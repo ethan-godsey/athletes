@@ -1,68 +1,33 @@
 {% extends "layout.html" %}
 
 {% block body %}
-    <h2 class="border p-3 text-center mt-3 bg-success text-white mx-3">Profile Tab</h2>
+    <h1 class="p-3 text-center mt-3 mx-3" style="color:green;">Profile Tab</h1>
     <div class="container">
         <div class="row">
-            <div class="col col-md-9 border text-left">
-    <h4 class="mt-3">Activity Calendar</h4>
-    <style>
-        .calendar {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 5px;
-            font-size: 0.9rem;
-        }
-        .calendar-day {
-            border: 1px solid;
-            padding: 10px;
-            height: 70px;
-            position: relative;
-            text-align: right;
-        }
-        .dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            position: absolute;
-            bottom: 5px;
-            left: 5px;
-        }
-        .dot.red { background-color: red; }
-        .dot.yellow { background-color: gold; }
-        .dot.green { background-color: green; }
-    </style>
-
-    <div class="text-left mt-3 px-3">
-        <h5>April 2025</h5>
-        <div class="calendar">
-            {% set first_day = 1 %}
-            {% set last_day = 30 %}
-            {# {% set weekday_start = 2 %} if you want blank days#}
-
-
-            {# days of month, dots on days in given dict #}
-            {% for day in range(first_day, last_day + 1) %}
-                {% set day_str = "2025-04-" + ("%02d" % day) %}
-                <div class="calendar-day">
-                    {{ day }}
-                    {% if day_str in calendar_data %}
-                        <div class="dot {{ calendar_data[day_str] }}"></div>
-                    {% endif %}
-                </div>
-            {% endfor %}
-        </div>
-    </div>
-</div>
-            <div class="col col-md-3">
-                <div class="card text-center pb-2" style="width: 18rem;">
+            <div class="col col-sm-9 text-left">
+                <p class="border"><h2 style="color:green;">Favorite Food</h2>
+                    <ul>
+                        <li>Your favorite food: {{ my_favorite_food.food_name }} ({{ my_favorite_food.count }} times)</li>
+                        <li>All-time most popular food: {{ all_time_popular_food.food_name }} ({{ all_time_popular_food.count }} times)</li>
+                        <li>Today's most popular food: {{ today_popular_food.food_name }} ({{ today_popular_food.count }} times)</li>
+                    </ul>
+                </p>
+                <p class="border"><h2 style="color:green;">Dislikes</h2>
+                    Unfinished
+                </p>
+                <p class="border"><h2 style="color:green;">Survey Info</h2>
+                    Unfinished
+                </p>
+                <p class="border"><h2 style="color:green;">Most Eaten Meals</h2>
+                    Unfinished
+                </p>
+            </div>
+            <div class="col col-sm-3 text-center justify-content-center pr-2">
+                <div class="card text-center p-2">
                     <img class="card-img-top" src="https://t4.ftcdn.net/jpg/04/10/43/77/360_F_410437733_hdq4Q3QOH9uwh0mcqAhRFzOKfrCR24Ta.jpg" alt="card image top">
                     <div class="card-bottom">
                         <h5 class="card-title">{{ username }}</h5>
-                        <p>Your favorite food: {{ my_favorite_food.food_name }} ({{ my_favorite_food.count }} times)</p>
-                        <p>Today's most popular food: {{ today_popular_food.food_name }} ({{ today_popular_food.count }} times)</p>
-                        <p>All-time most popular food: {{ all_time_popular_food.food_name }} ({{ all_time_popular_food.count }} times)</p>
-
+                        <p><a class="btn btn-primary" href="/survey">retake survey</a></p>
                         {# Modal button #}
                         <button id="del-acc" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#popup" aria-labelledby="DeleteAccountModel" aria-hidden="true">Delete Account?</button>
                         {# Modal for deleting account #}

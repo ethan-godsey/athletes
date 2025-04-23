@@ -2,15 +2,15 @@
     <h1>Calculate Your BMR</h1>
     <form method="post">
         <label for="feet">Feet:</label>
-        <input type="number" name="feet" required>
+        <input type="number" name="feet" max="8" min="1" required>
         <label for="inches">Inches:</label>
-        <input type="number" name="inches" required>
+        <input type="number" name="inches" max="11" required>
         <br>
         <label for="weight">Weight (in pounds):</label>
-        <input type="number" name="weight" required><br>
+        <input type="number" name="weight" min="1" max="500" required><br>
         <br>
         <label for="age">Age:</label>
-        <input type="number" name="age" required><br>
+        <input type="number" name="age" min="1" required><br>
         <br>
         <p>Activity Level Guide:</p>
         <ul>
