@@ -1,37 +1,75 @@
-<div class="container">
-    <h1>Calculate Your BMR</h1>
-    <form method="post">
-        <label for="feet">Feet:</label>
-        <input type="number" name="feet" max="8" min="1" required>
-        <label for="inches">Inches:</label>
-        <input type="number" name="inches" max="11" required>
-        <br>
-        <label for="weight">Weight (in pounds):</label>
-        <input type="number" name="weight" min="1" max="500" required><br>
-        <br>
-        <label for="age">Age:</label>
-        <input type="number" name="age" min="1" required><br>
-        <br>
-        <p>Activity Level Guide:</p>
-        <ul>
-            <li>1 - Sedentary (little to no exercise)</li>
-            <li>2 - Lightly active (light exercise/sports 1-3 days/week)</li>
-            <li>3 - Moderately active (moderate exercise/sports 3-5 days/week)</li>
-            <li>4 - Very active (hard exercise/sports 6-7 days/week)</li>
-            <li>5 - Extra active (very hard exercise/sports & physical job or 2x training)</li>
-        </ul>
-        <label for="activity">Activity Level (1-5):</label>
-        <input type="number" name="activity" min="1" max="5" required><br>
-        <br>
-        <label for="gender">Gender:</label>
-        <select name="gender" required>
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" type="text/css" href="/static/style.css">
+    <script src="/static/main.js"></script>
+    <title>Calculate BMR</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65" crossorigin="anonymous">
+  </head>
+  <body>
+    <div>
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          {% for message in messages %}
+            <div class="m-3 alert alert-warning">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+    </div>
+
+    <h1 class="d-flex flex-wrap justify-content-center py-3 mb-4 border-bottom bg-success mt-3 mx-2 rounded text-white">Calculate Your BMR</h1>
+
+    <div class="container rounded p-4 col d-flex align-items-center justify-content-center border border-5 border-secondary bg-light" style="width: 50%;">
+      <form method="post" style="width: 100%;">
+        <div class="form-group row my-2">
+          <label for="feet">Height (Feet)</label>
+          <input type="number" class="form-control" name="feet" required>
+        </div>
+        <div class="form-group row my-2">
+          <label for="inches">Height (Inches)</label>
+          <input type="number" class="form-control" name="inches" required>
+        </div>
+        <div class="form-group row my-2">
+          <label for="weight">Weight (in pounds)</label>
+          <input type="number" class="form-control" name="weight" required>
+        </div>
+        <div class="form-group row my-2">
+          <label for="age">Age</label>
+          <input type="number" class="form-control" name="age" required>
+        </div>
+        <div class="form-group row my-2">
+          <label for="activity">Activity Level (1–5)</label>
+          <input type="number" class="form-control" name="activity" min="1" max="5" required>
+          <small class="form-text text-muted">
+            <ul>
+              <li>1 - Sedentary</li>
+              <li>2 - Lightly active</li>
+              <li>3 - Moderately active</li>
+              <li>4 - Very active</li>
+              <li>5 - Extra active</li>
+            </ul>
+          </small>
+        </div>
+        <div class="form-group row my-2">
+          <label for="gender">Gender</label>
+          <select name="gender" class="form-control" required>
             <option value="Male">Male</option>
             <option value="Female">Female</option>
-        </select><br>
-        <br>
-        <button type="submit">Calculate BMR</button>
-    </form>
+          </select>
+        </div>
+        <div class="form-group row justify-content-center mt-3">
+          <button type="submit" class="btn btn-primary col-4">Calculate BMR</button>
+        </div>
+      </form>
+    </div>
+
     {% if bmr %}
+      <div class="text-center mt-4">
         <h2>Your BMR: {{ bmr }}</h2>
+      </div>
     {% endif %}
-</div>
+  </body>
+</html>
