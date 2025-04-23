@@ -191,10 +191,13 @@ def meal_maker():
     if session.get('username') is None:
         return redirect("/login")
 
+
     username = session.get('username')
     db = get_db()
 
     row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (username,)).fetchone()
+    if row is None:
+        return redirect(url_for('login'))
     correct_id = row['person_id']
 
     do_not_add = db.execute('SELECT food_name FROM food_preferences WHERE opinion = ? AND person_id = ?', ('dislike', correct_id)).fetchall()
