@@ -38,3 +38,12 @@ create table foods_eaten (
     fats INTEGER NOT NULL,
     FOREIGN KEY (person_id) references account_info(person_id)
 );
+
+drop table if exists food_preferences;
+create table food_preferences (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    person_id INTEGER,
+    food_name TEXT NOT NULL,
+    opinion TEXT NOT NULL,
+    FOREIGN KEY (person_id) references account_info(person_id)
+);
