@@ -37,6 +37,14 @@ class AthleatsLoginTestCase(unittest.TestCase):
         rv = self.app.get('/survey')
         assert b'Calculate Your BMR' in rv.data
 
+    def test_duplicate_account(self):
+        rv = self.app.post('/register', data={
+            'username':'admin',
+            'password':'New_password',
+            'email': 'new_email@iwu.edu'
+        }, follow_redirects=True)
+        assert b'already taken' in rv.data
+
     def test_login(self):
         '''test the login method in app.py, which should redirect to home'''
         # set session variable so bmr is referencable
@@ -53,6 +61,27 @@ class AthleatsLoginTestCase(unittest.TestCase):
         ), follow_redirects = True)
         rv = self.app.get('/')
         assert b'Welcome, admin' in rv.data
+
+    def test_bad_password(self):
+        rv = self.app.post('/login', data={
+            'username':'admin',
+            'password':'12345'
+        }, follow_redirects = True)
+        assert b'Invalid' in rv.data
+
+    def test_require_login(self):
+        self.app.get('/logout')
+        rv = self.app.get('/progress',
+                          follow_redirects=True)
+        print(rv.data)
+        assert b'Login' in rv.data
+
+    def test_logout(self):
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+        rv = self.app.get('/logout', follow_redirects=True)
+        assert b'Login' in rv.data or b'Username' in rv.data
+
+
 
 class AthleatsTestCase(unittest.TestCase):
     def setUp(self):
@@ -132,3 +161,14 @@ class AthleatsTestCase(unittest.TestCase):
             # Clean up the image file after the test
             if os.path.exists(graph_path):
                 os.remove(graph_path)
+
+    '''
+    def test_invalid_survey(self):
+    self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+    rv = self.app.post('/survey', data={
+    'feet': -1, 'inches': 4,
+    'weight': 5000, 'age': -100,
+    'activity': 12, 'gender': 'Helicopter'
+    }, follow_redirects = True)
+    assert b'Invalid' in rv.data
+    '''

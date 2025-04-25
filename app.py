@@ -660,6 +660,11 @@ def delete_account():
 @app.route('/progress', methods=['GET'])
 def progress():
     """Display daily progress along with a macronutrient intake graph."""
+
+    # guard against instant access without logging in
+    if session.get('username') is None:
+        return redirect("/login")
+
     # get the current date to retrieve the right daily info
     cur_date = datetime.datetime.now()
     sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
