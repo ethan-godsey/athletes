@@ -5,20 +5,34 @@
     <div class="container">
         <div class="row">
             <div class="col col-sm-9 text-left">
-                <p class="border"><h2 style="color:green;">Favorite Food</h2>
+                <div class="card p-3 mb-3" style="height:100%">
+                    <h2 style="color: green">Most eaten foods!</h2>
                     <ul>
                         <li>Your favorite food: {{ my_favorite_food.food_name }} ({{ my_favorite_food.count }} times)</li>
                         <li>All-time most popular food: {{ all_time_popular_food.food_name }} ({{ all_time_popular_food.count }} times)</li>
                         <li>Today's most popular food: {{ today_popular_food.food_name }} ({{ today_popular_food.count }} times)</li>
                     </ul>
-                </p>
-                <p class="border"><h2 style="color:green;">Dislikes</h2>
-                    Unfinished
-                </p>
+                    <hr>
+                    <h4 style="color:grey">Your favorited foods</h4>
+                    <ul>
+                    {% for favorite in favorites %}
+                        <li>{{ favorite }}</li>
+                    {% else %}
+                        <li class="text-muted">No liked foods yet!</li>
+                    {% endfor %}
+                    </ul>
+                </div>
+                <div class="card p-3" style="height:100%">
+                    <h2 style="color: red">Least favorite foods!</h2>
+                    <ul>
+                    {% for dislike in dislikes %}
+                        <li>{{ dislike }}</li>
+                    {% else %}
+                        <li class="text-muted">No disliked foods yet</li>
+                    {% endfor %}
+                    </ul>
+                </div>
                 <p class="border"><h2 style="color:green;">Survey Info</h2>
-                    Unfinished
-                </p>
-                <p class="border"><h2 style="color:green;">Most Eaten Meals</h2>
                     Unfinished
                 </p>
             </div>
@@ -59,28 +73,6 @@
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
-            <div class="col-md-7">
-                <div class="card p-3 mb-3" style="height:100%">
-                    <h2 style="color: green">Favorite foods!</h2>
-                    <ul>
-                    {% for favorite in favorites %}
-                        <li>{{ favorite }}</li>
-                    {% else %}
-                        <li class="text-muted">No disliked foods yet</li>
-                    {% endfor %}
-                    </ul>
-                </div>
-                <div class="card p-3" style="height:100%">
-                    <h2 style="color: red">Least favorite foods!</h2>
-                    <ul>
-                    {% for dislike in dislikes %}
-                        <li>{{ dislike }}</li>
-                    {% else %}
-                        <li class="text-muted">No disliked foods yet</li>
-                    {% endfor %}
-                    </ul>
                 </div>
             </div>
         </div>
