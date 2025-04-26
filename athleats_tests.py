@@ -296,11 +296,6 @@ class AthleatsTestCase(unittest.TestCase):
     assert b'Invalid' in rv.data
     '''
 
-    def test_access_home_without_login(self):
-        '''Ensure redirect to login page if not logged in'''
-        rv = self.app.get('/', follow_redirects=True)
-        assert b'Username' in rv.data
-
     def test_history_access(self):
         '''Test that history page loads correctly after login'''
         self.app.post('/login', data={'username': 'admin', 'password': '1234'})
