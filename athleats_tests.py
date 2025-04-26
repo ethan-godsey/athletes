@@ -295,3 +295,15 @@ class AthleatsTestCase(unittest.TestCase):
     }, follow_redirects = True)
     assert b'Invalid' in rv.data
     '''
+
+    def test_history_access(self):
+        '''Test that history page loads correctly after login'''
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+        rv = self.app.get('/history', follow_redirects=True)
+        assert b'Calendar' in rv.data or b'Macro Goals' in rv.data
+
+    def test_profile_page_loads(self):
+        '''Test that profile page loads correctly after login'''
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+        rv = self.app.get('/profile', follow_redirects=True)
+        assert b'No liked foods yet!' in rv.data
