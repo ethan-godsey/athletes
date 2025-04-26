@@ -299,7 +299,7 @@ class AthleatsTestCase(unittest.TestCase):
     def test_access_home_without_login(self):
         '''Ensure redirect to login page if not logged in'''
         rv = self.app.get('/', follow_redirects=True)
-        assert b'Login' in rv.data
+        assert b'Username' in rv.data
 
     def test_history_access(self):
         '''Test that history page loads correctly after login'''
@@ -311,4 +311,4 @@ class AthleatsTestCase(unittest.TestCase):
         '''Test that profile page loads correctly after login'''
         self.app.post('/login', data={'username': 'admin', 'password': '1234'})
         rv = self.app.get('/profile', follow_redirects=True)
-        assert b'Favorites' in rv.data or b'Dislikes' in rv.data
+        assert b'No liked foods yet!' in rv.data
