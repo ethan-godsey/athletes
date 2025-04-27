@@ -107,6 +107,8 @@ def survey():
             try:
                 # gather inputted info
                 height = (int(request.form['feet']) * 12) + int(request.form['inches'])
+                height_ft = int(request.form.get('feet'))
+                height_in = int(request.form.get('inches'))
                 weight = int(request.form['weight'])
                 age = int(request.form['age'])
                 activity = int(request.form['activity'])
@@ -116,12 +118,12 @@ def survey():
                 user_bmr = get_BMR(height, weight, age, activity, gender)
                 if bmr_info is None:
                     # add bmr info into the other table and save
-                    db.execute('INSERT INTO survey_info (person_id, bmr) VALUES (?, ?)',
-                               [person_id['person_id'], user_bmr])
+                    db.execute('INSERT INTO survey_info (person_id, bmr, height_ft, height_in, gender, age, weight, activity) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                               [person_id['person_id'], user_bmr, height_ft, height_in, gender, age, weight, activity])
                     db.commit()
                 else:
-                    db.execute('UPDATE survey_info SET bmr=? WHERE person_id=?',
-                               [user_bmr, person_id['person_id']])
+                    db.execute('UPDATE survey_info SET bmr=?, height_ft=?, height_in=?, gender=?, age=?, weight=?, activity=? WHERE person_id=?',
+                               [user_bmr, height_ft, height_in, gender, age, weight, activity, person_id['person_id']])
                     db.commit()
                 flash('Your BMR was saved!')
 
@@ -589,8 +591,8 @@ def register_form():
 
 
 @app.route('/register', methods=["POST"])
-# registers a user if their information is unique
 def register():
+    # registers a user if their information is unique
     # initialize db and get any account with the given username or email
     db = get_db()
     username = request.form.get("username")
@@ -631,19 +633,20 @@ def register():
 def logout():
     # pop the username session
     session.pop('username', None)
-    # little buggy
-    # flash('You were logged out')
+    flash('You were logged out')
     return redirect(url_for('login'))
 
 @app.route('/delete-account', methods=['POST', 'GET'])
 def delete_account():
+    # deletes an account from the database
+    # retrieve the person_id from account_info table retaining to current session username
     db = get_db()
     password = request.form.get('Password')
     account_del = db.execute('SELECT username, password, person_id FROM account_info WHERE username=?',
                              [session.get('username')]).fetchone()
-    print(account_del["password"])
-    print(session.get('username'))
-    if check_password_hash(account_del['password'], request.form.get("Password")):
+    # test if the password matches the stored hash password
+    if check_password_hash(account_del['password'], password):
+        # if matching, delete all info pertaining to this user
         user_id = account_del["person_id"]
         db.execute('DELETE FROM account_info WHERE person_id=?',
                    [user_id])
@@ -654,9 +657,11 @@ def delete_account():
         db.execute('DELETE FROM foods_eaten WHERE person_id=?',
                    [user_id])
         db.commit()
+        # pop username and flash information to user regarding the account successfully being deleted
         session.pop('username')
         flash('Account successfully deleted')
         return redirect(url_for('login'))
+    # flash warning if password inputted was wrong
     flash('Invalid Password, Please Try Again')
     return redirect(url_for('profile'))
 
@@ -833,19 +838,26 @@ def remove_food():
                            needed_fats=needed_fats, needed_carbs=needed_carbs, daily_food=daily_food)
 @app.route('/profile', methods=['GET'])
 def profile():
+    # displays all the information meant for the profile tab
+    # retrieve person_id to get info from all databases
     db = get_db()
     row = db.execute('SELECT person_id FROM account_info WHERE username = ?', (session['username'],)).fetchone()
     correct_id = row['person_id']
+    # gets current time on users device in SQL format
     cur_date = datetime.datetime.now()
     sql_date = cur_date.strftime("%G") + "-" + cur_date.strftime("%m") + "-" + cur_date.strftime("%d")
 
     # https://www.w3schools.com/sql/sql_count.asp for count function
     # "AS count" allows it to have jinja reference of count
+    # get all information via person_id from all tables
     my_favorite_food = db.execute('SELECT food_name, COUNT(*) as count FROM foods_eaten WHERE person_id = ? GROUP BY food_name ORDER BY count DESC',
                                    [correct_id]).fetchone()
     today_popular_food = db.execute('SELECT food_name, COUNT(*) as count FROM foods_eaten WHERE day = ? GROUP BY food_name ORDER BY count DESC',
                                    [sql_date]).fetchone()
     all_time_popular_food = db.execute('SELECT food_name, COUNT(*) as count FROM foods_eaten GROUP BY food_name ORDER BY count DESC').fetchone()
+
+    survey_information = db.execute('SELECT * FROM survey_info WHERE person_id=?',
+                                    [correct_id]).fetchone()
 
     favorite_rows = db.execute('SELECT food_name FROM food_preferences WHERE opinion = ? AND person_id = ?', ("favorite", correct_id)).fetchall()
     dislike_rows = db.execute('SELECT food_name FROM food_preferences WHERE opinion = ? AND person_id = ?', ("dislike", correct_id)).fetchall()
@@ -858,11 +870,13 @@ def profile():
     for row in dislike_rows:
         dislikes.append(row['food_name'])
     # Example: pretend these are performance results for the current month
-    print(favorites)
-    print(dislikes)
+    # print(favorites)
+    # print(dislikes)
+    # pass all information to profile tab template
     return render_template('profile.html', username=session.get('username'),
                            my_favorite_food=my_favorite_food, today_popular_food=today_popular_food,
-                           all_time_popular_food=all_time_popular_food, dislikes=dislikes, favorites=favorites)
+                           all_time_popular_food=all_time_popular_food, dislikes=dislikes, favorites=favorites,
+                           survey_information=survey_information)
 @app.route('/history', methods=['GET'])
 def history():
     db = get_db()

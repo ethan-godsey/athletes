@@ -84,6 +84,101 @@ class AthleatsLoginTestCase(unittest.TestCase):
         rv = self.app.get('/logout', follow_redirects=True)
         assert b'Login' in rv.data
 
+class AthleatsProfileTestCase(unittest.TestCase):
+    '''Test cases for anything profile based'''
+    def setUp(self):
+        # make temporary database for app to run on in tests
+        self.db, athleats.app.config['DATABASE'] = tempfile.mkstemp()
+        # enter testing mode and make a "user of the app"
+        athleats.app.testing = True
+        self.app = athleats.app.test_client()
+
+        # open a database with the schema
+        with athleats.app.app_context():
+            athleats.init_db()
+
+        fake_client = self.app.post('/register',
+                                    data={'username': 'admin', 'password': '1234', 'email': 'admin@iwu.edu'})
+        fake_survey = self.app.post('/survey',
+                                    data={'feet': '6', 'inches': 1, 'weight': 180, 'age': 20, 'activity': 4,
+                                          'gender': 'Male'})
+
+    def tearDown(self):
+        # close the temporary database and disconnect from it
+        os.close(self.db)
+        os.unlink(athleats.app.config['DATABASE'])
+
+    def test_profile_page_loads(self):
+        '''Test that profile page loads correctly after login'''
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+        rv = self.app.get('/profile', follow_redirects=True)
+        assert b'No liked foods yet!' in rv.data
+
+    def test_favorited_food_in_profile(self):
+        '''Check that a favorited food is displayed in profile tab'''
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+
+        # go into db and add favoited foor under correct credentials
+        with athleats.app.app_context():
+            db = athleats.get_db()
+            row_id = db.execute('SELECT person_id FROM account_info WHERE username = ?', ('admin',)).fetchone()
+            correct_id = row_id['person_id']
+            db.execute('INSERT INTO food_preferences (person_id, food_name, opinion) VALUES (?, ?, ?)', (correct_id, 'Balsamic Grilled Chicken Breast', 'favorite'))
+            db.commit()
+
+        # check that the food is in the profile tab
+        rv = self.app.get('/profile')
+        assert b'Balsamic Grilled Chicken Breast' in rv.data
+
+    def test_disliked_food_in_profile(self):
+        '''Check that a disliked food is displayed in profile tab'''
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+
+        # go into db and add a disliked food after matching login credentials
+        with athleats.app.app_context():
+            db = athleats.get_db()
+            row_id = db.execute('SELECT person_id FROM account_info WHERE username = ?', ('admin',)).fetchone()
+            correct_id = row_id['person_id']
+            db.execute('INSERT INTO food_preferences (person_id, food_name, opinion) VALUES (?, ?, ?)', (correct_id, 'Balsamic Grilled Chicken Breast', 'dislike'))
+            db.commit()
+
+        # check profile tab to see if the chicken is in there
+        rv = self.app.get('/profile')
+        assert b'Balsamic Grilled Chicken Breast' in rv.data
+
+    def test_empty_profile_favorites(self):
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+        rv = self.app.get('/profile')
+        assert b'No favorites yet'
+
+    def test_survey_info_homepage(self):
+    # tests for survey information on homepage
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+        rv = self.app.get('/profile')
+        # checks if all the survey information is displayed
+        assert b'Gender: Male' in rv.data
+        assert b'Weight: 180' in rv.data
+        assert b'Age: 20' in rv.data
+        assert b'Activity Level: 4' in rv.data
+        assert b"Height: 6' 1" in rv.data
+
+    def test_delete_account(self):
+    # tests the delete account function
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+        rv = self.app.post('/delete-account', data={'Password': '1234'}, follow_redirects=True)
+
+        # references the flash on login informing the user their account was deleted
+        assert b'Account successfully deleted' in rv.data
+
+    def test_unsuccessful_delete_account(self):
+    # tests the delete account function
+        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
+        rv = self.app.post('/delete-account', data={'Password': 'wrong'}, follow_redirects=True)
+
+        # references the flash on profile warning a user that the password inputted was wrong
+        assert b'Invalid Password, Please Try Again' in rv.data
+
+
 class AthleatsTestCase(unittest.TestCase):
     def setUp(self):
         # make temporary database for app to run on in tests
@@ -189,22 +284,6 @@ class AthleatsTestCase(unittest.TestCase):
         rv = self.app.get('/')
         assert b'Balsamic Grilled Chicken Breast' not in rv.data
 
-    def test_favorited_food_in_profile(self):
-        '''Check that a favorited food is displayed in profile tab'''
-        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
-
-        # go into db and add favoited foor under correct credentials
-        with athleats.app.app_context():
-            db = athleats.get_db()
-            row_id = db.execute('SELECT person_id FROM account_info WHERE username = ?', ('admin',)).fetchone()
-            correct_id = row_id['person_id']
-            db.execute('INSERT INTO food_preferences (person_id, food_name, opinion) VALUES (?, ?, ?)', (correct_id, 'Balsamic Grilled Chicken Breast', 'favorite'))
-            db.commit()
-
-        # check that the food is in the profile tab
-        rv = self.app.get('/profile')
-        assert b'Balsamic Grilled Chicken Breast' in rv.data
-
     def test_disliked_food_in_create(self):
         '''Check that a disliked food is not displayed in create tab'''
         self.app.post('/login', data={'username': 'admin', 'password': '1234'})
@@ -217,27 +296,6 @@ class AthleatsTestCase(unittest.TestCase):
 
         rv = self.app.get('/create')
         assert b'Balsamic Grilled Chicken Breast' not in rv.data
-
-    def test_disliked_food_in_profile(self):
-        '''Check that a disliked food is displayed in profile tab'''
-        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
-
-        # go into db and add a disliked food after matching login credentials
-        with athleats.app.app_context():
-            db = athleats.get_db()
-            row_id = db.execute('SELECT person_id FROM account_info WHERE username = ?', ('admin',)).fetchone()
-            correct_id = row_id['person_id']
-            db.execute('INSERT INTO food_preferences (person_id, food_name, opinion) VALUES (?, ?, ?)', (correct_id, 'Balsamic Grilled Chicken Breast', 'dislike'))
-            db.commit()
-
-        # check profile tab to see if the chicken is in there
-        rv = self.app.get('/profile')
-        assert b'Balsamic Grilled Chicken Breast' in rv.data
-
-    def test_empty_profile_favorites(self):
-        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
-        rv = self.app.get('/profile')
-        assert b'No favorites yet'
 
     def test_remove_food(self):
         self.app.post('/login', data={'username': 'admin', 'password': '1234'})
@@ -301,9 +359,3 @@ class AthleatsTestCase(unittest.TestCase):
         self.app.post('/login', data={'username': 'admin', 'password': '1234'})
         rv = self.app.get('/history', follow_redirects=True)
         assert b'Calendar' in rv.data or b'Macro Goals' in rv.data
-
-    def test_profile_page_loads(self):
-        '''Test that profile page loads correctly after login'''
-        self.app.post('/login', data={'username': 'admin', 'password': '1234'})
-        rv = self.app.get('/profile', follow_redirects=True)
-        assert b'No liked foods yet!' in rv.data
