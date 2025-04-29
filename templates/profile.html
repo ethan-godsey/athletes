@@ -1,19 +1,32 @@
 {% extends "layout.html" %}
 
 {% block body %}
-    <h1 class="p-3 text-center mt-3 mx-3" style="color:green;">Profile Tab</h1>
+    <h1 class="p-4 text-center mt-3 mx-3" style="color:green;">Profile Tab</h1>
     <div class="container">
         <div class="row">
             <div class="col col-sm-9 text-left">
-                <div class="card p-3 mb-3" style="height:100%">
+                <div class="card p-3 mb-3">
                     <h2 style="color: green">Most eaten foods!</h2>
                     <ul>
-                        <li>Your favorite food: {{ my_favorite_food.food_name }} ({{ my_favorite_food.count }} times)</li>
-                        <li>All-time most popular food: {{ all_time_popular_food.food_name }} ({{ all_time_popular_food.count }} times)</li>
-                        <li>Today's most popular food: {{ today_popular_food.food_name }} ({{ today_popular_food.count }} times)</li>
+                        {% if my_favorite_food is not none %}
+                            <li>Your favorite food: {{ my_favorite_food.food_name }} {{ my_favorite_food.count }} times</li>
+                        {% else %}
+                            <li>Your favorite food: No foods eaten yet.</li>
+                        {% endif %}
+                        {% if all_time_popular_food is not none %}
+                            <li>All-time most popular food: {{ all_time_popular_food.food_name }} {{ all_time_popular_food.count }} times</li>
+                        {% else %}
+                            <li>All-time most popular food: No foods eaten yet.</li>
+                        {% endif %}
+                        {% if today_popular_food is not none %}
+                            <li>Today's most popular food: {{ today_popular_food.food_name }} {{ today_popular_food.count }} times</li>
+                        {% else %}
+                            <li>Today's most popular food: No foods eaten yet.</li></li>
+                        {% endif %}
                     </ul>
-                    <hr>
-                    <h4 style="color:grey">Your favorited foods</h4>
+                </div>
+                <div class="card p-3 mb-3">
+                    <h2 style="color:grey">Your favorited foods</h2>
                     <ul>
                     {% for favorite in favorites %}
                         <li>{{ favorite }}</li>
@@ -22,7 +35,7 @@
                     {% endfor %}
                     </ul>
                 </div>
-                <div class="card p-3" style="height:100%">
+                <div class="card p-3 mb-3">
                     <h2 style="color: red">Least favorite foods!</h2>
                     <ul>
                     {% for dislike in dislikes %}
@@ -32,13 +45,22 @@
                     {% endfor %}
                     </ul>
                 </div>
-                <p class="border"><h2 style="color:green;">Survey Info</h2>
-                    Unfinished
+                <div class="card p-3 mb-3">
+                <p><h2 class="text-primary">Survey Info</h2>
+                    <ul>
+                        <li>BMR: {{ (survey_information.bmr)|int }}</li>
+                        <li>Age: {{ survey_information.age }}</li>
+                        <li>Gender: {{ survey_information.gender }}</li>
+                        <li>Height: {{ survey_information.height_ft }}' {{ survey_information.height_in }}</li>
+                        <li>Weight: {{ survey_information.weight }}lbs</li>
+                        <li>Activity Level: {{ survey_information.activity }}</li>
+                    </ul>
                 </p>
+                </div>
             </div>
             <div class="col col-sm-3 text-center justify-content-center pr-2">
                 <div class="card text-center p-2">
-                    <img class="card-img-top" src="https://t4.ftcdn.net/jpg/04/10/43/77/360_F_410437733_hdq4Q3QOH9uwh0mcqAhRFzOKfrCR24Ta.jpg" alt="card image top">
+                    <img class="card-img-top" src="https://t4.ftcdn.net/jpg/04/10/43/77/360_F_410437733_hdq4Q3QOH9uwh0mcqAhRFzOKfrCR24Ta.jpg" alt="profile image">
                     <div class="card-bottom">
                         <h5 class="card-title">{{ username }}</h5>
                         <p><a class="btn btn-primary" href="/survey">retake survey</a></p>
@@ -61,12 +83,12 @@
                                         <form id="confirmDel" action="{{ url_for('delete_account') }}" method="post">
                                             <div class="mb-3">
                                                 <label for="Password" class="col-md-4 col-form-label">Password:</label>
-                                                <input style="width: 50%; margin: auto;" name="Password" type="text" class="col-md-4 form-control" id="Password" maxlength="30">
+                                                <input style="width: 50%; margin: auto;" name="Password" type="text" class="col-md-4 form-control" id="Password" maxlength="30" aria-label="password">
                                             </div>
                                         </form>
                                     </div>
                                     <div class="modal-footer">
-                                        <button class="btn btn-danger" type="submit" onclick="submitDelete()">Delete Account</button>
+                                        <button class="btn btn-danger" type="submit" onclick="submitDelete()" aria-label="delete account submit">Delete Account</button>
                                         <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                                     </div>
                                 </div>

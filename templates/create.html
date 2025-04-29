@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {% block body %}
 
-<h1 class="text-center my-3" style="color:green">Create a {{ meal_type }}</h1>
+<h1 class="text-center my-3 pt-5" style="color:green">Create a {{ meal_type }}</h1>
 <div class="container">
     <div class="row">
         <div class="col-6">
@@ -13,7 +13,7 @@
 
             <div class="d-flex justify-content-between align-center" data-food="{{ food.name }}">
                 <h3 class="name" style="color:green"><strong>{{ food.name }}</strong></h3>
-                <div class="d-flex align-right">
+                <div class="d-flex flex-row align-right">
                     <button class="adder btn btn-md btn-outline-success mx-3">
                         +
                     </button>

@@ -3,7 +3,7 @@
 
 <div class = "container my-4">
     <div class="d-flex align-items-left justify-content-between gap-3">
-        <h1 class="mb-0" style="color:green">Welcome, {{ username }}!</h1>
+        <h1 class="mb-0 pt-4" style="color:green">Welcome, {{ username }}!</h1>
         <form method="GET" action="{{ url_for('meal_maker') }}" class="d-flex mb-0 align-items-center">
             <select name="food_filter" id="filter" class="form-select">
                 <option value="">Default</option>
@@ -15,7 +15,7 @@
             <button class="btn btn-success">Apply</button>
         </form>
         <form method='GET' action="{{ url_for('logout') }}" class="mb-0">
-            <button type="submit" class="btn btn-outline-success mt-2">Logout</button>
+            <button type="submit" class="btn btn-outline-success mt-4">Logout</button>
         </form>
     </div>
 </div>

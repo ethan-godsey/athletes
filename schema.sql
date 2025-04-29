@@ -11,6 +11,12 @@ create table survey_info (
     survey_id integer primary key autoincrement,
     person_id integer,
     bmr integer not null,
+    gender text not null,
+    age integer not null,
+    height_ft integer not null,
+    height_in integer not null,
+    weight integer not null,
+    activity integer not null,
     foreign key (person_id) references account_info(person_id)
 );
 
